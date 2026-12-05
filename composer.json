@@ -16,6 +16,8 @@
         "symfony/ai-bundle": "dev-main as 1.0.0-BETA2",
         "symfony/ai-generic-platform": "dev-main as 1.0.0-BETA2",
         "symfony/ai-mistral-platform": "dev-main as 1.0.0-BETA2",
+        "symfony/ai-ollama-platform": "dev-main as 1.0.0-BETA2",
+        "symfony/ai-open-ai-platform": "dev-main as 1.0.0-BETA2",
         "symfony/ai-platform": "dev-main as 1.0.0-BETA2",
         "symfony/ai-postgres-store": "dev-main as 1.0.0-BETA2",
         "symfony/ai-store": "dev-main as 1.0.0-BETA2",

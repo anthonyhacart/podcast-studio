@@ -4,6 +4,16 @@ ai:
             api_key: '%env(MISTRAL_API_KEY)%'
             # records/replays API responses when CASSETTE is set (make demo)
             http_client: App\Replay\ReplayableHttpClient
+        # The two other voice engines (app.voice_engines in config/services.yaml): the writing, the
+        # listening and the memory stay on Mistral.
+        openai:
+            api_key: '%env(OPENAI_API_KEY)%'
+            http_client: App\Replay\ReplayableHttpClient
+        # A voice model on your machine, behind a server with the "POST /v1/audio/speech" of OpenAI: the
+        # speech client of the Ollama bridge sends that request, to Ollama or not.
+        ollama:
+            endpoint: '%env(LOCAL_VOICE_URL)%'
+            model_catalog: App\Episode\LocalVoiceCatalog
     agent:
         # Writes the episode script from a brief; ScriptWriter checks it and asks again once if needed.
         writer:

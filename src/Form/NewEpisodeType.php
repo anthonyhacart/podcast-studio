@@ -73,7 +73,7 @@ final class NewEpisodeType extends AbstractType
             ])
             ->add('hosts', ChoiceType::class, [
                 'help' => 'Two of them make the episode, each with their own voice.',
-                'choices' => array_keys($this->show->hosts),
+                'choices' => array_keys($this->show->voiced()),
                 'choice_label' => fn (string $id): string => \sprintf('%s · %s', $this->show->hosts[$id]->name, $this->show->hosts[$id]->persona),
                 'multiple' => true,
                 'expanded' => true,

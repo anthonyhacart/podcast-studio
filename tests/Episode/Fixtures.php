@@ -21,9 +21,9 @@ use Symfony\Component\Serializer\Serializer;
 
 final class Fixtures
 {
-    public const PAUSE = __DIR__.'/../../resources/audio/pause.mp3';
+    public const PAUSE = __DIR__.'/../../resources/audio/pause-22050.mp3';
 
-    public static function show(): Show
+    public static function show(string $engine = 'voxtral'): Show
     {
         return new Show([
             'title' => 'Test Show',
@@ -32,11 +32,11 @@ final class Fixtures
             'language' => 'en',
             'cast' => ['paul', 'jane'],
             'hosts' => [
-                'paul' => ['name' => 'Paul', 'persona' => 'The enthusiast.', 'voices' => ['neutral' => 'en_paul_neutral', 'excited' => 'en_paul_excited']],
-                'jane' => ['name' => 'Jane', 'persona' => 'The analyst.', 'voices' => ['neutral' => 'gb_jane_neutral', 'sarcasm' => 'gb_jane_sarcasm']],
-                'oliver' => ['name' => 'Oliver', 'persona' => 'The storyteller.', 'voices' => ['neutral' => 'gb_oliver_neutral', 'curious' => 'gb_oliver_curious']],
+                'paul' => ['name' => 'Paul', 'persona' => 'The enthusiast.', 'voices' => ['voxtral' => ['neutral' => 'en_paul_neutral', 'excited' => 'en_paul_excited'], 'openai' => ['neutral' => 'ash'], 'local' => ['neutral' => 'expr-voice-2-m']]],
+                'jane' => ['name' => 'Jane', 'persona' => 'The analyst.', 'voices' => ['voxtral' => ['neutral' => 'gb_jane_neutral', 'sarcasm' => 'gb_jane_sarcasm'], 'openai' => ['neutral' => 'fable'], 'local' => ['neutral' => 'expr-voice-2-f']]],
+                'oliver' => ['name' => 'Oliver', 'persona' => 'The storyteller.', 'voices' => ['voxtral' => ['neutral' => 'gb_oliver_neutral', 'curious' => 'gb_oliver_curious']]],
             ],
-        ]);
+        ], $engine);
     }
 
     /**

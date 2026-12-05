@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace App\Tests\Episode;
 
 use App\Episode\Mp3Joiner;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
 final class Mp3JoinerTest extends TestCase
 {
-    private const PAUSE = __DIR__.'/../../resources/audio/pause.mp3';
+    private const PAUSE = __DIR__.'/../../resources/audio/pause-22050.mp3';
 
     public function testJoinsClipsWithAPauseBetweenThem(): void
     {
-        $joiner = new Mp3Joiner(new Filesystem(), self::PAUSE);
+        $joiner = new Mp3Joiner(new Filesystem(), \dirname(self::PAUSE));
         $clip = (string) file_get_contents(self::PAUSE);
 
         [, [[, $one]]] = $joiner->join([$clip]);
@@ -30,7 +31,7 @@ final class Mp3JoinerTest extends TestCase
 
     public function testDropsTheId3TagAndTheXingHeaderOfAClip(): void
     {
-        $joiner = new Mp3Joiner(new Filesystem(), self::PAUSE);
+        $joiner = new Mp3Joiner(new Filesystem(), \dirname(self::PAUSE));
         $clip = (string) file_get_contents(self::PAUSE);
         [$plain] = $joiner->join([$clip]);
 
@@ -45,7 +46,7 @@ final class Mp3JoinerTest extends TestCase
 
     public function testTellsPlayersTheRealLengthInAHeaderFrame(): void
     {
-        $joiner = new Mp3Joiner(new Filesystem(), self::PAUSE);
+        $joiner = new Mp3Joiner(new Filesystem(), \dirname(self::PAUSE));
         $clip = (string) file_get_contents(self::PAUSE);
         [$mp3, $timings] = $joiner->join([$clip, $clip]);
 
@@ -68,9 +69,43 @@ final class Mp3JoinerTest extends TestCase
         self::assertSame(0xFFE0, ((\ord($mp3[208]) << 8) | \ord($mp3[209])) & 0xFFE0, 'the audio follows');
     }
 
+    public function testThePauseIsTheOneRecordedAtTheSampleRateOfTheClips(): void
+    {
+        $joiner = new Mp3Joiner(new Filesystem(), \dirname(self::PAUSE));
+        // another engine, another rate: a frame is 576 samples at 24,000 Hz too
+        $clip = (string) file_get_contents(\dirname(self::PAUSE).'/pause-24000.mp3');
+
+        [$mp3, $timings] = $joiner->join([$clip, $clip]);
+
+        // every frame of the episode is at 24,000 Hz, the header frame first: two clips and the pause, all the same file
+        self::assertSame(1, (\ord($mp3[2]) >> 2) & 3, '24,000 Hz');
+        ['frames' => $frames] = (array) unpack('Nflags/Nframes', $mp3, 17);
+        self::assertIsInt($frames);
+        self::assertEqualsWithDelta($timings[1][1], $frames * 576 / 24000, 0.001);
+        self::assertEqualsWithDelta(3 * $timings[0][1], $timings[1][1], 0.001);
+    }
+
+    public function testRefusesClipsThatDoNotShareASampleRate(): void
+    {
+        $joiner = new Mp3Joiner(new Filesystem(), \dirname(self::PAUSE));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Clip 2 is at 24000 Hz and the ones before at 22050 Hz');
+
+        $joiner->join([(string) file_get_contents(self::PAUSE), (string) file_get_contents(\dirname(self::PAUSE).'/pause-24000.mp3')]);
+    }
+
+    public function testRefusesClipsAtARateNoPauseWasRecordedAt(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('there is no pause at that rate');
+
+        new Mp3Joiner(new Filesystem(), __DIR__)->join([(string) file_get_contents(self::PAUSE)]);
+    }
+
     public function testJoiningNothingGivesNothing(): void
     {
-        self::assertSame(['', []], new Mp3Joiner(new Filesystem(), self::PAUSE)->join([]));
+        self::assertSame(['', []], new Mp3Joiner(new Filesystem(), \dirname(self::PAUSE))->join([]));
     }
 
     private function firstFrame(string $mp3): string

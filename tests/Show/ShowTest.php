@@ -45,4 +45,27 @@ final class ShowTest extends TestCase
 
         Fixtures::show()->cast($hosts);
     }
+
+    public function testOnlyTheHostsWithAVoiceForTheEngineInUseCanHost(): void
+    {
+        $show = Fixtures::show('local');
+
+        // Oliver has no local voice: still a host of the show, for the episodes he made, but not one to choose
+        self::assertSame(['paul', 'jane', 'oliver'], array_keys($show->hosts));
+        self::assertSame(['paul', 'jane'], array_keys($show->voiced()));
+        self::assertSame('expr-voice-2-m', $show->hosts['paul']->voiceFor('excited'));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('"oliver" has no voice for the voice engine in use (hosts: paul, jane).');
+
+        $show->cast(['paul', 'oliver']);
+    }
+
+    public function testTheUsualDuoNeedsAVoiceForTheEngineInUse(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The usual hosts need a "neutral" voice for the voice engine "elevenlabs": "paul", "jane" has none.');
+
+        Fixtures::show('elevenlabs');
+    }
 }
