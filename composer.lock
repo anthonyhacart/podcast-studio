@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "64d553cecf781ba1b30f8f4bf1872284",
+    "content-hash": "85a5e82380160da06e8ccb6839bde0a8",
     "packages": [
         {
             "name": "composer/semver",
@@ -2100,8 +2100,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-21T19:52:31+00:00",
-            "published-time": "2026-11-21T19:53:05+00:00"
+            "time": "2026-11-21T19:52:31+00:00"
         },
         {
             "name": "symfony/ai-bundle",
@@ -2274,8 +2273,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-20T19:18:39+00:00",
-            "published-time": "2026-11-20T19:19:02+00:00"
+            "time": "2026-11-20T19:18:39+00:00"
         },
         {
             "name": "symfony/ai-generic-platform",
@@ -2361,8 +2359,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-18T23:42:20+00:00",
-            "published-time": "2026-11-18T23:42:32+00:00"
+            "time": "2026-11-18T23:42:20+00:00"
         },
         {
             "name": "symfony/ai-mistral-platform",
@@ -2449,8 +2446,273 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-18T23:01:07+00:00",
-            "published-time": "2026-11-18T23:01:57+00:00"
+            "time": "2026-11-18T23:01:07+00:00"
+        },
+        {
+            "name": "symfony/ai-ollama-platform",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/ai-ollama-platform.git",
+                "reference": "bd3f8bb937cabf1bfd5bbe82c47f1675e9f148c2"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/ai-ollama-platform/zipball/bd3f8bb937cabf1bfd5bbe82c47f1675e9f148c2",
+                "reference": "bd3f8bb937cabf1bfd5bbe82c47f1675e9f148c2",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.2",
+                "symfony/ai-platform": "^1.0",
+                "symfony/http-client": "^7.4|^8.0"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.1",
+                "phpstan/phpstan-phpunit": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpunit/phpunit": "^11.5.53",
+                "symfony/ai-decision-platform": "^1.0"
+            },
+            "default-branch": true,
+            "type": "symfony-ai-platform",
+            "extra": {
+                "thanks": {
+                    "url": "https://github.com/symfony/ai",
+                    "name": "symfony/ai"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Symfony\\AI\\Platform\\Bridge\\Ollama\\": ""
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Christopher Hertel",
+                    "email": "mail@christopher-hertel.de"
+                },
+                {
+                    "name": "Oskar Stark",
+                    "email": "oskarstark@googlemail.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Ollama platform bridge for Symfony AI",
+            "keywords": [
+                "Bridge",
+                "ai",
+                "local",
+                "ollama",
+                "platform"
+            ],
+            "support": {
+                "source": "https://github.com/symfony/ai-ollama-platform/tree/main"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-11-21T19:45:57+00:00"
+        },
+        {
+            "name": "symfony/ai-open-ai-platform",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/ai-open-ai-platform.git",
+                "reference": "8ab3f851b373bed2f1e9da7865c623b734f9c3ca"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/ai-open-ai-platform/zipball/8ab3f851b373bed2f1e9da7865c623b734f9c3ca",
+                "reference": "8ab3f851b373bed2f1e9da7865c623b734f9c3ca",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.2",
+                "symfony/ai-open-responses-platform": "^1.0",
+                "symfony/ai-platform": "^1.0",
+                "symfony/http-client": "^7.4|^8.0"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.1",
+                "phpstan/phpstan-phpunit": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpunit/phpunit": "^11.5.53"
+            },
+            "default-branch": true,
+            "type": "symfony-ai-platform",
+            "extra": {
+                "thanks": {
+                    "url": "https://github.com/symfony/ai",
+                    "name": "symfony/ai"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Symfony\\AI\\Platform\\Bridge\\OpenAi\\": ""
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Christopher Hertel",
+                    "email": "mail@christopher-hertel.de"
+                },
+                {
+                    "name": "Oskar Stark",
+                    "email": "oskarstark@googlemail.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "OpenAI platform bridge for Symfony AI",
+            "keywords": [
+                "Bridge",
+                "ChatGpt",
+                "ai",
+                "dall-e",
+                "embeddings",
+                "gpt",
+                "openai",
+                "platform",
+                "text-to-speech",
+                "whisper"
+            ],
+            "support": {
+                "source": "https://github.com/symfony/ai-open-ai-platform/tree/main"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-11-18T23:01:07+00:00"
+        },
+        {
+            "name": "symfony/ai-open-responses-platform",
+            "version": "v1.0.0-BETA1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/ai-open-responses-platform.git",
+                "reference": "78bbb8d721e68979958513c042f66eeb592b7ef4"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/ai-open-responses-platform/zipball/78bbb8d721e68979958513c042f66eeb592b7ef4",
+                "reference": "78bbb8d721e68979958513c042f66eeb592b7ef4",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.2",
+                "symfony/ai-platform": "^1.0",
+                "symfony/http-client": "^7.3|^8.0"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.1",
+                "phpstan/phpstan-phpunit": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpunit/phpunit": "^11.5.53"
+            },
+            "type": "symfony-ai-platform",
+            "extra": {
+                "thanks": {
+                    "url": "https://github.com/symfony/ai",
+                    "name": "symfony/ai"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Symfony\\AI\\Platform\\Bridge\\OpenResponses\\": ""
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Christopher Hertel",
+                    "email": "mail@christopher-hertel.de"
+                },
+                {
+                    "name": "Oskar Stark",
+                    "email": "oskarstark@googlemail.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Open Responses platform bridge for Symfony AI",
+            "keywords": [
+                "Bridge",
+                "ai",
+                "open-responses",
+                "platform"
+            ],
+            "support": {
+                "source": "https://github.com/symfony/ai-open-responses-platform/tree/v1.0.0-BETA1"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-10-26T14:03:07+00:00"
         },
         {
             "name": "symfony/ai-platform",
@@ -2595,8 +2857,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-20T19:38:53+00:00",
-            "published-time": "2026-11-20T19:39:13+00:00"
+            "time": "2026-11-20T19:38:53+00:00"
         },
         {
             "name": "symfony/ai-postgres-store",
@@ -2689,8 +2950,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-18T23:01:07+00:00",
-            "published-time": "2026-11-18T23:01:58+00:00"
+            "time": "2026-11-18T23:01:07+00:00"
         },
         {
             "name": "symfony/ai-store",
@@ -2805,8 +3065,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-18T23:01:02+00:00",
-            "published-time": "2026-11-18T23:01:32+00:00"
+            "time": "2026-11-18T23:01:02+00:00"
         },
         {
             "name": "symfony/ai-tavily-tool",
@@ -2894,8 +3153,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-18T23:01:02+00:00",
-            "published-time": "2026-11-18T23:01:58+00:00"
+            "time": "2026-11-18T23:01:02+00:00"
         },
         {
             "name": "symfony/asset",
@@ -12111,16 +12369,16 @@
         },
         {
             "name": "symfony/process",
-            "version": "v8.1.10",
+            "version": "v8.1.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/process.git",
-                "reference": "08aa69fa0998bb65a089f9e148a2c0f8b391398e"
+                "reference": "4969fe2cf92f0075b070ab2bc0faef2734114bae"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/process/zipball/08aa69fa0998bb65a089f9e148a2c0f8b391398e",
-                "reference": "08aa69fa0998bb65a089f9e148a2c0f8b391398e",
+                "url": "https://api.github.com/repos/symfony/process/zipball/4969fe2cf92f0075b070ab2bc0faef2734114bae",
+                "reference": "4969fe2cf92f0075b070ab2bc0faef2734114bae",
                 "shasum": ""
             },
             "require": {
@@ -12152,7 +12410,7 @@
             "description": "Executes commands in sub-processes",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/process/tree/v8.1.10"
+                "source": "https://github.com/symfony/process/tree/v8.1.12"
             },
             "funding": [
                 {
@@ -12172,7 +12430,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-25T14:40:25+00:00"
+            "time": "2026-11-23T09:20:57+00:00"
         },
         {
             "name": "symfony/stopwatch",
@@ -12468,6 +12726,18 @@
             "alias_normalized": "1.0.0.0-beta2"
         },
         {
+            "package": "symfony/ai-ollama-platform",
+            "version": "dev-main",
+            "alias": "1.0.0-BETA2",
+            "alias_normalized": "1.0.0.0-beta2"
+        },
+        {
+            "package": "symfony/ai-open-ai-platform",
+            "version": "dev-main",
+            "alias": "1.0.0-BETA2",
+            "alias_normalized": "1.0.0.0-beta2"
+        },
+        {
             "package": "symfony/ai-platform",
             "version": "dev-main",
             "alias": "1.0.0-BETA2",
@@ -12505,6 +12775,8 @@
         "symfony/ai-bundle": 20,
         "symfony/ai-generic-platform": 20,
         "symfony/ai-mistral-platform": 20,
+        "symfony/ai-ollama-platform": 20,
+        "symfony/ai-open-ai-platform": 20,
         "symfony/ai-platform": 20,
         "symfony/ai-postgres-store": 20,
         "symfony/ai-store": 20,
@@ -12519,5 +12791,5 @@
         "ext-iconv": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }

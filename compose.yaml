@@ -8,6 +8,9 @@ services:
     environment:
       SERVER_NAME: ":80"
       DATABASE_URL: "postgresql://app:app@database:5432/app?serverVersion=17&charset=utf8"
+    # a voice server on the host (VOICE_ENGINE=local, LOCAL_VOICE_URL), on Linux as with Docker Desktop
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       database:
         condition: service_healthy

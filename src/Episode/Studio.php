@@ -82,6 +82,7 @@ final readonly class Studio
      *
      * @throws AlreadyPublishingException|AlreadyPublishedException when it is being published, or already is
      * @throws UnspeakableLineException|InvalidScriptException      when a line is refused again, or its rewrite breaks the rules
+     * @throws VoicelessHostException                               when a host of the script has no voice for the voice engine in use
      * @throws AgentException|PlatformException                     when the writer or the voices cannot be reached
      */
     public function publish(string $id): Published

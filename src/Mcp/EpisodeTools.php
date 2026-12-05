@@ -13,6 +13,7 @@ use App\Episode\Script;
 use App\Episode\Source;
 use App\Episode\Studio;
 use App\Episode\UnspeakableLineException;
+use App\Episode\VoicelessHostException;
 use App\Mailbox\Mailbox;
 use App\Mailbox\Question;
 use App\Show\Show;
@@ -149,7 +150,7 @@ final readonly class EpisodeTools
     {
         try {
             return $action();
-        } catch (InvalidArgumentException|InvalidScriptException|UnspeakableLineException|AlreadyPublishingException|AlreadyPublishedException $e) {
+        } catch (InvalidArgumentException|InvalidScriptException|UnspeakableLineException|VoicelessHostException|AlreadyPublishingException|AlreadyPublishedException $e) {
             throw new ToolCallException($e->getMessage(), previous: $e);
         }
     }

@@ -9,7 +9,7 @@
 
         <p class="lead">Two AI hosts, Paul and Jane, make each episode with an editor: you, through your AI assistant.</p>
 
-        <p>Paul and Jane are the usual duo. Four other hosts can take their place, each with a character and a voice of their own: {{ show.hosts|filter((host, id) => id not in show.cast)|map(host => host.name)|join(', ', ' and ') }}. An episode takes any two.</p>
+        <p>Paul and Jane are the usual duo. {% set others = show.voiced|filter((host, id) => id not in show.cast) %}{% if others %}Other hosts can take their place, each with a character and a voice of their own: {{ others|map(host => host.name)|join(', ', ' and ') }}. An episode takes any two.{% endif %}</p>
 
         <ol class="mb-4">
             <li class="mb-2"><strong>You ask your assistant for an episode.</strong> It searches the sources itself, and checks the questions listeners recorded on this page.</li>

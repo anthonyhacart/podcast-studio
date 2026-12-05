@@ -17,7 +17,7 @@ final readonly class Transcriber
 {
     /** @param non-empty-string $model */
     public function __construct(
-        private PlatformInterface $platform,
+        #[Autowire(service: 'ai.platform.mistral')] private PlatformInterface $platform,
         #[Autowire(env: 'TRANSCRIPTION_MODEL')] private string $model,
     ) {
     }

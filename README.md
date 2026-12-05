@@ -4,7 +4,7 @@
 
 > Ask your AI assistant for a podcast episode on anything. It gathers the sources, two AI hosts write a sourced dialogue, you review the script in the conversation, and the voiced episode lands in a real podcast feed. Six hosts, each with a voice of their own, to pick the two from. Listeners ask the hosts questions by voice; the hosts remember what they said. No assistant? Do it in the browser, where the hosts can search the web themselves.
 
-Built for the [Symfony AI & MCP Hackathon](https://symfony.com/hackathon) (November 2026). The whole show runs on [Mistral](https://mistral.ai): one API key writes, voices, listens and remembers. A second, optional key ([Tavily](https://tavily.com)) lets the hosts search the web.
+Built for the [Symfony AI & MCP Hackathon](https://symfony.com/hackathon) (November 2026). The whole show runs on [Mistral](https://mistral.ai): one API key writes, voices, listens and remembers. Since then the voices can also be [OpenAI's or a model on your machine](#other-voices-openai-or-a-model-on-your-machine). A second, optional key ([Tavily](https://tavily.com)) lets the hosts search the web.
 
 🎬 **Demo video (90 s)**: https://youtu.be/nUSe8Ol_-1w
 
@@ -65,6 +65,20 @@ TAVILY_API_KEY=
 | `TAVILY_API_KEY` | Optional: lets the hosts search the web for their sources in `/studio` | [tavily.com](https://tavily.com), the free plan is enough |
 
 No restart is needed. Then make an episode [from an MCP client](#use-it-from-an-mcp-client) or [from the browser](#or-from-the-browser).
+
+### Other voices: OpenAI, or a model on your machine
+
+Voxtral speaks by default. `VOICE_ENGINE` in `.env.local` hands the lines to another engine; the writing, the listening and the memory stay on Mistral.
+
+| `VOICE_ENGINE` | Also set | Hosts | Emotions |
+| --- | --- | --- | --- |
+| `voxtral` (default) | `MISTRAL_API_KEY` | All six | A voice per emotion |
+| `openai` | `OPENAI_API_KEY` | All six | One voice per host |
+| `local` | `LOCAL_VOICE_URL`, `LOCAL_VOICE_MODEL` | All six | One voice per host |
+
+`local` talks to a server on your machine with the `POST /v1/audio/speech` of OpenAI, that answers MP3: by default [VoiceStudio](https://github.com/debpalash/VoiceStudio) and its KittenTTS voices. Two lines are voiced at a time.
+
+The engines and the voices of each host for each engine are in `config/services.yaml`: a host without a voice for the engine in use sits the episode out.
 
 ### If something goes wrong
 

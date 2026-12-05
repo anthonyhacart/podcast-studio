@@ -18,6 +18,7 @@ use App\Episode\Script;
 use App\Episode\Studio;
 use App\Episode\UnreadableSourceException;
 use App\Episode\UnspeakableLineException;
+use App\Episode\VoicelessHostException;
 use App\Form\NewEpisodeType;
 use App\Form\PublishType;
 use App\Form\RevisionType;
@@ -117,7 +118,7 @@ final class StudioController extends AbstractController
 
         try {
             $episode = $this->studio->publish($id);
-        } catch (AlreadyPublishedException|AlreadyPublishingException|UnspeakableLineException|InvalidScriptException|AgentException|PlatformException $e) {
+        } catch (AlreadyPublishedException|AlreadyPublishingException|UnspeakableLineException|VoicelessHostException|InvalidScriptException|AgentException|PlatformException $e) {
             // the studio's own refusals say what to do; an outage of the API does not
             $this->addFlash('danger', $e instanceof AgentException || $e instanceof PlatformException ? self::UNAVAILABLE : $e->getMessage());
 
