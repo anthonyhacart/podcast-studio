@@ -8,6 +8,7 @@ use App\Episode\AlreadyPublishedException;
 use App\Episode\AlreadyPublishingException;
 use App\Episode\Brief;
 use App\Episode\Briefing;
+use App\Episode\Draft;
 use App\Episode\EpisodeRepository;
 use App\Episode\InvalidScriptException;
 use App\Episode\NewEpisode;
@@ -19,6 +20,7 @@ use App\Episode\Studio;
 use App\Episode\UnreadableSourceException;
 use App\Episode\UnspeakableLineException;
 use App\Episode\VoicelessHostException;
+use App\Form\DiscardType;
 use App\Form\NewEpisodeType;
 use App\Form\PublishType;
 use App\Form\RevisionType;
@@ -28,7 +30,9 @@ use Symfony\AI\Agent\Exception\ExceptionInterface as AgentException;
 use Symfony\AI\Platform\Exception\ExceptionInterface as PlatformException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -49,6 +53,7 @@ final class StudioController extends AbstractController
         private readonly Briefing $briefing,
         private readonly Researcher $researcher,
         private readonly Show $show,
+        private readonly FormFactoryInterface $forms,
     ) {
     }
 
@@ -73,7 +78,7 @@ final class StudioController extends AbstractController
             }
         }
 
-        return $this->render('studio/new.html.twig', ['show' => $this->show, 'form' => $form]);
+        return $this->render('studio/new.html.twig', ['show' => $this->show, 'form' => $form, 'drafts' => $this->drafts()]);
     }
 
     #[Route('/{id}', name: 'review', requirements: ['id' => EpisodeRepository::ID], methods: ['GET', 'POST'])]
@@ -128,6 +133,46 @@ final class StudioController extends AbstractController
         $this->addFlash('success', \sprintf('"%s" is published.', $episode->title).(null === $episode->rephrased ? '' : " {$episode->rephrased}."));
 
         return $this->redirectToRoute('app_home', status: Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/{id}/discard', name: 'discard', requirements: ['id' => EpisodeRepository::ID], methods: ['POST'])]
+    public function discard(string $id, Request $request): Response
+    {
+        [, $script] = $this->draft($id);
+
+        $form = $this->discardForm($id)->handleRequest($request);
+        if (!$form->isSubmitted() || !$form->isValid()) {
+            $this->addFlash('danger', 'The draft was not deleted, try again.');
+
+            return $this->redirectToRoute('app_studio_new', status: Response::HTTP_SEE_OTHER);
+        }
+
+        try {
+            $this->studio->discard($id);
+            $this->addFlash('success', \sprintf('The draft "%s" is deleted.', $script->title));
+        } catch (AlreadyPublishedException|AlreadyPublishingException $e) {
+            $this->addFlash('danger', $e->getMessage());
+        }
+
+        return $this->redirectToRoute('app_studio_new', status: Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * @return list<array{draft: Draft, discard: FormView}>
+     */
+    private function drafts(): array
+    {
+        return array_map(fn (Draft $draft) => ['draft' => $draft, 'discard' => $this->discardForm($draft->id)->createView()], $this->episodes->drafts());
+    }
+
+    /**
+     * Named after the draft: the page has one such form per draft, and their fields must not share an id.
+     *
+     * @return FormInterface<null>
+     */
+    private function discardForm(string $id): FormInterface
+    {
+        return $this->forms->createNamed("discard-{$id}", DiscardType::class, options: ['action' => $this->generateUrl('app_studio_discard', ['id' => $id])]);
     }
 
     /**
