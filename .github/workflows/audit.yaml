@@ -30,8 +30,23 @@ jobs:
       - name: PHP packages
         run: composer audit --locked
 
-      - name: Install dependencies
-        run: composer install --no-interaction --no-progress --prefer-dist
-
+      # what "importmap:audit" asks GitHub, with a token: without one, the runners share a limit that is often reached
       - name: JavaScript packages
-        run: php bin/console importmap:audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          packages=$(php -r '
+              foreach (require "importmap.php" as $name => $entry) {
+                  if (isset($entry["version"]) && preg_match("~^(?:@[^/]+/)?[^/]+~", $entry["package_specifier"] ?? $name, $package)) {
+                      $packages[] = $package[0]."@".$entry["version"];
+                  }
+              }
+              echo implode(",", array_unique($packages));
+          ')
+          echo "Packages: $packages"
+          test -n "$packages"
+          advisories=$(gh api --method GET /advisories -f ecosystem=npm -f affects="$packages" --jq '.[] | "\(.severity) \(.summary) \(.html_url)"')
+          if [ -n "$advisories" ]; then
+              echo "$advisories"
+              exit 1
+          fi
