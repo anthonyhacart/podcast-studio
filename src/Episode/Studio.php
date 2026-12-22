@@ -104,6 +104,30 @@ final readonly class Studio
         }
     }
 
+    /**
+     * Deletes a draft. The listener questions it answers stay in the mailbox, for another episode.
+     *
+     * @throws AlreadyPublishingException|AlreadyPublishedException when it is being published, or already is
+     */
+    public function discard(string $id): void
+    {
+        // the lock of publish(): a draft is not deleted while the hosts record it
+        $lock = $this->locks->createLock("publish-{$id}");
+        if (!$lock->acquire()) {
+            throw new AlreadyPublishingException($id);
+        }
+
+        try {
+            if ($this->episodes->isPublished($id)) {
+                throw new AlreadyPublishedException($id);
+            }
+
+            $this->episodes->remove($id);
+        } finally {
+            $lock->release();
+        }
+    }
+
     private function voiceAndPublish(string $id): Published
     {
         $script = $this->episodes->script($id);

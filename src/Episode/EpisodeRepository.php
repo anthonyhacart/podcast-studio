@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Episode;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -81,6 +82,34 @@ final readonly class EpisodeRepository
         usort($episodes, static fn (Published $a, Published $b) => $b->publishedAt <=> $a->publishedAt);
 
         return $episodes;
+    }
+
+    /**
+     * @return list<Draft> newest first
+     */
+    public function drafts(): array
+    {
+        $drafts = [];
+        foreach (glob("{$this->dir}/*/brief.json") ?: [] as $file) {
+            $id = basename(\dirname($file));
+            if ($this->isPublished($id) || !$this->filesystem->exists($this->path($id, 'script.json'))) {
+                continue;
+            }
+            // nextId() starts with the time the draft was made
+            $createdAt = DateTimeImmutable::createFromFormat('!Ymd-His', substr($id, 0, 15), $this->clock->now()->getTimezone());
+            if (false === $createdAt) {
+                continue;
+            }
+            $drafts[] = new Draft($id, $this->script($id)->title, $this->brief($id)->topic, $createdAt);
+        }
+        usort($drafts, static fn (Draft $a, Draft $b) => $b->createdAt <=> $a->createdAt);
+
+        return $drafts;
+    }
+
+    public function remove(string $id): void
+    {
+        $this->filesystem->remove(\dirname($this->path($id, 'brief.json')));
     }
 
     public function audioPath(string $id): string

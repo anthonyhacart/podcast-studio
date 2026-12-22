@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Episode\Brief;
 use App\Episode\EpisodeRepository;
 use App\Episode\Findings;
 use App\Episode\PublicWebClient;
+use App\Episode\Published;
 use App\Episode\Researcher;
 use App\Episode\SourceReader;
 use App\Mailbox\Mailbox;
 use App\Tests\Episode\Fixtures;
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
@@ -23,6 +26,7 @@ use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\Lock\LockFactory;
 
 /**
  * An editor without an MCP client makes an episode in the browser. The pages given
@@ -200,6 +204,82 @@ final class StudioControllerTest extends WebTestCase
         self::assertSelectorTextContains('.alert-danger', 'The episode was not recorded, try again.');
     }
 
+    public function testListsTheDraftsToGoOnWith(): void
+    {
+        $this->client->request('GET', '/studio');
+        self::assertSelectorNotExists('.drafts');
+
+        $this->draft();
+        $this->client->request('GET', '/studio');
+
+        self::assertSelectorCount(1, '.drafts li');
+        self::assertSelectorTextContains('.drafts li', 'Worlds 2026 · 4 November 2026, 10:00');
+        $this->client->clickLink('Episode');
+        self::assertRouteSame('app_studio_review', ['id' => self::ID]);
+    }
+
+    public function testDeletesADraftAndKeepsItsListenerQuestions(): void
+    {
+        $question = self::getContainer()->get(Mailbox::class)->post('Who wins the final?', 'Marie');
+        $this->draft(new Brief('Worlds 2026', Fixtures::brief()->sources, 1, questions: [$question]));
+
+        $this->client->request('GET', '/studio');
+        $this->client->submitForm('Delete');
+
+        self::assertResponseRedirects('/studio');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert-success', 'The draft "Episode" is deleted.');
+        self::assertSelectorNotExists('.drafts');
+        self::assertSelectorTextContains('#new_episode_questions label', 'Marie: Who wins the final?');
+        $this->client->request('GET', '/studio/'.self::ID);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testDoesNotDeleteForARequestComingFromAnotherSite(): void
+    {
+        $this->draft();
+
+        $this->client->request('GET', '/studio');
+        $this->client->submitForm('Delete', serverParameters: ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert-danger', 'The draft was not deleted, try again.');
+        self::assertSelectorCount(1, '.drafts li');
+    }
+
+    public function testNeverDeletesAPublishedEpisode(): void
+    {
+        $this->draft();
+        $this->client->request('GET', '/studio');
+        // published in the meantime, by an MCP client for instance
+        $episodes = self::getContainer()->get(EpisodeRepository::class);
+        $episodes->savePublished(self::ID, new Published(self::ID, 'Episode', 60.0, new DateTimeImmutable('2026-11-04')), 'mp3', 'WEBVTT');
+
+        $this->client->submitForm('Delete');
+
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert-danger', 'is already published');
+        self::assertTrue($episodes->isPublished(self::ID));
+    }
+
+    public function testDoesNotDeleteADraftBeingRecorded(): void
+    {
+        $this->draft();
+        $this->client->request('GET', '/studio');
+        $lock = self::getContainer()->get(LockFactory::class)->createLock('publish-'.self::ID);
+        self::assertTrue($lock->acquire());
+
+        try {
+            $this->client->submitForm('Delete');
+        } finally {
+            $lock->release();
+        }
+
+        $this->client->followRedirect();
+        self::assertSelectorExists('.alert-danger');
+        self::assertSelectorCount(1, '.drafts li');
+    }
+
     public function testAnUnknownDraftIsNotFound(): void
     {
         $this->client->request('GET', '/studio/20261104-100000-ffff');
@@ -231,10 +311,10 @@ final class StudioControllerTest extends WebTestCase
         self::getContainer()->set(Researcher::class, new Researcher($agent, new SourceReader(new MockHttpClient($pages)), new MockClock(), $key));
     }
 
-    private function draft(): void
+    private function draft(?Brief $brief = null): void
     {
         $episodes = self::getContainer()->get(EpisodeRepository::class);
-        $episodes->saveBrief(self::ID, Fixtures::brief());
+        $episodes->saveBrief(self::ID, $brief ?? Fixtures::brief());
         $episodes->saveScript(self::ID, Fixtures::script());
     }
 }

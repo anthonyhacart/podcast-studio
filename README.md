@@ -113,6 +113,8 @@ No MCP client? Open http://127.0.0.1:8000/studio (port 8002 with Docker only): y
 3. **Review the script**, each line next to the sources it cites, and ask for changes until it is right.
 4. **Record and publish**: the episode lands on the home page and in the feed.
 
+A script you leave for later waits under "Drafts" on the same page, whether it was written there or by an MCP client: open it to go on, or delete it.
+
 The same `Studio` service runs behind the MCP tools and behind these pages; the browser only adds what an MCP client does on its own, finding and reading the sources.
 
 ## How the AI is used
@@ -158,6 +160,10 @@ Also: Symfony UX Toolkit (Bootstrap kit), Stimulus (microphone, chapters), Asset
 make qa        # coding standards, PHPStan (max), tests, including full episodes replayed from cassettes (over MCP and in the browser)
 make cassette  # records the cassettes again, live (needs both keys in .env.local)
 ```
+
+## Contributing
+
+Ideas, bug reports and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). What changed is in the [changelog](CHANGELOG.md).
 
 ## License
 

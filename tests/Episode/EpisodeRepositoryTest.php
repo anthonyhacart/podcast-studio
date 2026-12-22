@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Episode;
 
 use App\Episode\EpisodeRepository;
+use App\Episode\Published;
+use DateTimeImmutable;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -36,6 +38,43 @@ final class EpisodeRepositoryTest extends TestCase
         self::assertSame('Worlds 2026', $this->episodes->brief($id)->topic);
     }
 
+    public function testListsTheDraftsNewestFirst(): void
+    {
+        $this->draft('20261103-090000-aaaa');
+        $this->draft('20261104-083000-bbbb');
+        $this->draft('20261104-090000-cccc');
+        $this->episodes->savePublished('20261104-090000-cccc', new Published('20261104-090000-cccc', 'Episode', 60.0, new DateTimeImmutable('2026-11-04')), 'mp3', 'WEBVTT');
+        // half an episode is not a draft: the review page needs both files
+        $this->episodes->saveBrief('20261104-093000-dddd', Fixtures::brief());
+        $this->episodes->saveScript('20261104-094500-eeee', Fixtures::script());
+
+        $drafts = $this->episodes->drafts();
+
+        self::assertSame(['20261104-083000-bbbb', '20261103-090000-aaaa'], array_column($drafts, 'id'));
+        self::assertSame('Episode', $drafts[0]->title);
+        self::assertSame('Worlds 2026', $drafts[0]->topic);
+        self::assertSame('2026-11-04 08:30:00', $drafts[0]->createdAt->format('Y-m-d H:i:s'));
+    }
+
+    public function testRemovesOneEpisodeOnly(): void
+    {
+        $this->draft('20261103-090000-aaaa');
+        $this->draft('20261104-083000-bbbb');
+
+        $this->episodes->remove('20261103-090000-aaaa');
+
+        self::assertDirectoryDoesNotExist("{$this->dir}/20261103-090000-aaaa");
+        self::assertFileExists("{$this->dir}/20261104-083000-bbbb/script.json");
+    }
+
+    public function testNeverRemovesWhatIsNotAnEpisode(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('is not an episode id');
+
+        $this->episodes->remove('..');
+    }
+
     #[TestWith(['../../../etc/passwd'])]
     #[TestWith(['20261104-100000-abcd/../../x'])]
     #[TestWith([''])]
@@ -53,5 +92,11 @@ final class EpisodeRepositoryTest extends TestCase
         $this->expectExceptionMessage('Episode "20261104-100000-abcd" has no script.json.');
 
         $this->episodes->script('20261104-100000-abcd');
+    }
+
+    private function draft(string $id): void
+    {
+        $this->episodes->saveBrief($id, Fixtures::brief());
+        $this->episodes->saveScript($id, Fixtures::script());
     }
 }
