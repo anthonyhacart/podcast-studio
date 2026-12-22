@@ -11,7 +11,9 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 final class Revision
 {
+    public const MAX_CHARACTERS = 1000;
+
     #[Assert\NotBlank]
-    #[Assert\Length(max: 1000)]
+    #[Assert\Length(max: self::MAX_CHARACTERS)]
     public string $instructions = '';
 }

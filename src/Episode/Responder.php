@@ -23,6 +23,9 @@ final readonly class Responder
 {
     private const TRIES = 2;
 
+    /** Low: the answer sticks to the sources. */
+    private const TEMPERATURE = 0.2;
+
     public function __construct(
         #[Target('responder')] private AgentInterface $responder,
         private EpisodeRepository $episodes,
@@ -51,7 +54,7 @@ final readonly class Responder
         $refused = null;
         $problems = [];
         for ($try = 1; $try <= self::TRIES; ++$try) {
-            $answer = $this->responder->call($messages, ['response_format' => Answer::class, 'temperature' => 0.2])->asObject(Answer::class);
+            $answer = $this->responder->call($messages, ['response_format' => Answer::class, 'temperature' => self::TEMPERATURE])->asObject(Answer::class);
 
             if ([] === $problems = $this->checker->check($answer, $brief)) {
                 try {

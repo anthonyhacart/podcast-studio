@@ -20,6 +20,9 @@ final readonly class ScriptWriter
 {
     public const WORDS_PER_MINUTE = 150;
 
+    /** Some freedom for a lively dialogue, not enough to stray from the sources. */
+    private const TEMPERATURE = 0.4;
+
     public function __construct(
         #[Target('writer')] private AgentInterface $writer,
         private ScriptChecker $checker,
@@ -66,7 +69,7 @@ final readonly class ScriptWriter
 
     private function ask(MessageBag $messages): Script
     {
-        return $this->writer->call($messages, ['response_format' => Script::class, 'temperature' => 0.4])->asObject(Script::class);
+        return $this->writer->call($messages, ['response_format' => Script::class, 'temperature' => self::TEMPERATURE])->asObject(Script::class);
     }
 
     private function request(Brief $brief): string

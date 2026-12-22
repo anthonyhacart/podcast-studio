@@ -10,6 +10,7 @@ use App\Episode\Brief;
 use App\Episode\BusyEpisodeException;
 use App\Episode\InvalidLineException;
 use App\Episode\InvalidScriptException;
+use App\Episode\Revision;
 use App\Episode\Script;
 use App\Episode\ScriptChecker;
 use App\Episode\Source;
@@ -62,7 +63,7 @@ final readonly class EpisodeTools
             'required' => ['title', 'notes'],
         ])]
         array $sources,
-        #[Schema(minimum: 1, maximum: 5)]
+        #[Schema(minimum: Brief::MIN_MINUTES, maximum: Brief::MAX_MINUTES)]
         int $minutes = 2,
         ?string $tone = null,
         #[Schema(items: ['type' => 'string'])]
@@ -92,7 +93,7 @@ final readonly class EpisodeTools
      * @return array<string, mixed>
      */
     #[McpTool(name: 'revise_episode', description: 'Rewrite the script of a draft episode following the editor\'s instructions (cut, shorten, change the tone, fix a fact).')]
-    public function revise(string $id, #[Schema(maxLength: 1000)] string $instructions): array
+    public function revise(string $id, #[Schema(maxLength: Revision::MAX_CHARACTERS)] string $instructions): array
     {
         return $this->tell(fn () => $this->review($id, $this->studio->revise($id, $instructions)));
     }

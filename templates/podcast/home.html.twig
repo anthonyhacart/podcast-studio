@@ -30,7 +30,7 @@
                 <twig:Card:Title tag="h2" class="h5">Ask the hosts</twig:Card:Title>
                 <p class="text-body-secondary">Record a question: the hosts may answer it in a coming episode.</p>
                 <div class="input-group">
-                    <input class="form-control" data-recorder-target="name" maxlength="40" placeholder="Your first name (optional)" aria-label="Your first name">
+                    <input class="form-control" data-recorder-target="name" maxlength="{{ constant('App\\Mailbox\\AskQuestion::MAX_NAME_CHARACTERS') }}" placeholder="Your first name (optional)" aria-label="Your first name">
                     <twig:Button color="danger" data-recorder-target="button" data-action="recorder#toggle">Record a question</twig:Button>
                 </div>
                 <p class="mt-2 mb-0 small" data-recorder-target="status" role="status"></p>

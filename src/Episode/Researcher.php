@@ -26,6 +26,9 @@ final readonly class Researcher
     /** Pages tried before giving up on reaching MAX_SOURCES: some cannot be read. */
     private const MAX_PAGES = 8;
 
+    /** Low: picking pages takes no imagination. */
+    private const TEMPERATURE = 0.2;
+
     public function __construct(
         #[Target('researcher')] private AgentInterface $researcher,
         private SourceReader $reader,
@@ -51,7 +54,7 @@ final readonly class Researcher
      */
     public function research(string $topic, array $questions = []): array
     {
-        $answer = $this->researcher->call(new MessageBag(Message::ofUser($this->request($topic, $questions))), ['response_format' => Findings::class, 'temperature' => 0.2]);
+        $answer = $this->researcher->call(new MessageBag(Message::ofUser($this->request($topic, $questions))), ['response_format' => Findings::class, 'temperature' => self::TEMPERATURE]);
 
         // what the search returned, in its order: the agent's pick first, and nothing it made up
         $found = [];

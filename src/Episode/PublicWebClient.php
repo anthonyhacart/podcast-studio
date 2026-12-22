@@ -18,12 +18,17 @@ final class PublicWebClient implements HttpClientInterface
         DecoratorTrait::__construct as private decorate;
     }
 
+    /** Without any data from the site. */
+    private const IDLE_SECONDS = 10;
+    private const MAX_SECONDS = 20;
+    private const MAX_REDIRECTS = 5;
+
     public function __construct(HttpClientInterface $client)
     {
         $this->decorate(new NoPrivateNetworkHttpClient($client->withOptions([
-            'timeout' => 10,
-            'max_duration' => 20,
-            'max_redirects' => 5,
+            'timeout' => self::IDLE_SECONDS,
+            'max_duration' => self::MAX_SECONDS,
+            'max_redirects' => self::MAX_REDIRECTS,
             'headers' => [
                 'Accept' => 'text/html, text/plain',
                 'User-Agent' => 'PodcastStudio (+https://github.com/anthonyhacart/podcast-studio)',

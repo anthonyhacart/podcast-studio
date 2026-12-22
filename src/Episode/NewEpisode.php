@@ -25,16 +25,16 @@ final class NewEpisode
      */
     public function __construct(
         #[Assert\NotBlank]
-        #[Assert\Length(max: 200)]
+        #[Assert\Length(max: Brief::MAX_TOPIC_CHARACTERS)]
         public string $topic = '',
         #[Assert\Count(max: 5, maxMessage: 'The hosts read five links at most.')]
         #[Assert\All([new Assert\Url(message: '{{ value }} is not a link the hosts can read.', protocols: ['http', 'https'], requireTld: true)])]
         public array $links = [],
         #[Assert\Length(max: SourceReader::MAX_CHARACTERS)]
         public ?string $notes = null,
-        #[Assert\Range(min: 1, max: 5)]
+        #[Assert\Range(min: Brief::MIN_MINUTES, max: Brief::MAX_MINUTES)]
         public int $minutes = 2,
-        #[Assert\Length(max: 100)]
+        #[Assert\Length(max: Brief::MAX_TONE_CHARACTERS)]
         public ?string $tone = null,
         public array $questions = [],
         public bool $search = false,
