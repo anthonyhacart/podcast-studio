@@ -25,6 +25,17 @@ export default class extends Controller {
         button.setAttribute('aria-pressed', 'false');
     }
 
+    // the line is being edited: its button leaves with it
+    buttonTargetDisconnected(button) {
+        if (button === this.#button) {
+            this.#stop();
+        }
+        if (this.#clips.has(button)) {
+            URL.revokeObjectURL(this.#clips.get(button));
+            this.#clips.delete(button);
+        }
+    }
+
     disconnect() {
         this.#stop();
         this.#clips.forEach((url) => URL.revokeObjectURL(url));
@@ -106,6 +117,6 @@ export default class extends Controller {
     }
 
     #say(button, text) {
-        this.statusTargets.find((status) => status.id === button.getAttribute('aria-describedby')).textContent = text;
+        this.statusTargets.find((status) => status.id === button.getAttribute('aria-describedby'))?.replaceChildren(text);
     }
 }

@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Line {{ number }} · {{ script.title }} · {{ show.title }}{% endblock %}
+
+{# the review page only takes the frame, in place of the line; without JavaScript this is a page of its own #}
+{% block body %}
+    <main class="container py-5" style="max-width: 48rem">
+        <p><a href="{{ path('app_studio_review', {id: id}) }}">← {{ script.title }}</a></p>
+        <h1 class="h4 mb-3">Line {{ number }}</h1>
+        <turbo-frame id="line-{{ number }}" class="d-block" target="_top">
+            {{ form_start(form, {action: path('app_studio_line', {id: id, number: number}), attr: {class: 'border rounded p-3 mb-3', 'data-turbo-frame': "line-#{number}"}}) }}
+                {{ form_widget(form) }}
+                {% if line.sources %}
+                    <p class="small text-body-secondary">This line cites {% for source in line.sources %}{{ loop.first ? '' : ', ' }}[{{ source }}] {{ brief.sources[source - 1].title ?? '' }}{% endfor %}. Check that your words still match.</p>
+                {% endif %}
+                <twig:Button type="submit" size="sm" data-turbo-submits-with="Saving…">Save the line</twig:Button>
+                <a class="btn btn-link btn-sm" href="{{ path('app_studio_review', {id: id, line: number}) }}" data-turbo-frame="line-{{ number }}">Cancel</a>
+            {{ form_end(form) }}
+        </turbo-frame>
+    </main>
+{% endblock %}

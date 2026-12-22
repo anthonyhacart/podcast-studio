@@ -6,11 +6,14 @@ namespace App\Mcp;
 
 use App\Archive\PastEpisodes;
 use App\Episode\AlreadyPublishedException;
-use App\Episode\AlreadyPublishingException;
 use App\Episode\Brief;
+use App\Episode\BusyEpisodeException;
+use App\Episode\InvalidLineException;
 use App\Episode\InvalidScriptException;
 use App\Episode\Script;
+use App\Episode\ScriptChecker;
 use App\Episode\Source;
+use App\Episode\StaleLineException;
 use App\Episode\Studio;
 use App\Episode\UnspeakableLineException;
 use App\Episode\VoicelessHostException;
@@ -95,6 +98,21 @@ final readonly class EpisodeTools
     }
 
     /**
+     * @param string      $id      the episode id returned by draft_episode
+     * @param int         $line    the number of the line in the script
+     * @param string      $current what the line says now, word for word, without its number, host, emotion and sources
+     * @param string      $text    what it should say instead
+     * @param string|null $emotion another emotion of the host, to change how the line is said
+     *
+     * @return array<string, mixed>
+     */
+    #[McpTool(name: 'edit_line', description: 'Change one line of a draft episode to the exact words given, without rewriting the rest. Use it when the user dictates the wording or the emotion of a line; to have the hosts find the words, use revise_episode.')]
+    public function editLine(string $id, #[Schema(minimum: 1)] int $line, string $current, #[Schema(minLength: 1, maxLength: ScriptChecker::MAX_LINE_CHARACTERS)] string $text, ?string $emotion = null): array
+    {
+        return $this->tell(fn () => $this->review($id, $this->studio->editLine($id, $line, $current, $text, $emotion)));
+    }
+
+    /**
      * @param string $id the episode id, once the user approved the script
      *
      * @return array{id: string, title: string, duration: string, status: 'published', rephrased?: string}
@@ -150,7 +168,7 @@ final readonly class EpisodeTools
     {
         try {
             return $action();
-        } catch (InvalidArgumentException|InvalidScriptException|UnspeakableLineException|VoicelessHostException|AlreadyPublishingException|AlreadyPublishedException $e) {
+        } catch (InvalidArgumentException|InvalidScriptException|InvalidLineException|StaleLineException|UnspeakableLineException|VoicelessHostException|BusyEpisodeException|AlreadyPublishedException $e) {
             throw new ToolCallException($e->getMessage(), previous: $e);
         }
     }
@@ -161,11 +179,11 @@ final readonly class EpisodeTools
     private function review(string $id, Script $script): array
     {
         $lines = [];
-        foreach ($script->lines as $line) {
+        foreach ($script->lines as $i => $line) {
             if (null !== $line->chapter) {
                 $lines[] = "## {$line->chapter}";
             }
-            $lines[] = \sprintf('%s (%s)%s: %s', $this->show->hosts[$line->host]->name ?? $line->host, $line->emotion, [] === $line->sources ? '' : ' [sources '.implode(', ', $line->sources).']', $line->text);
+            $lines[] = \sprintf('%d. %s (%s)%s: %s', $i + 1, $this->show->hosts[$line->host]->name ?? $line->host, $line->emotion, [] === $line->sources ? '' : ' [sources '.implode(', ', $line->sources).']', $line->text);
         }
 
         return [
@@ -173,7 +191,7 @@ final readonly class EpisodeTools
             'title' => $script->title,
             'summary' => $script->summary,
             'script' => implode("\n", $lines),
-            'next' => 'Before showing the script, compare each line and the summary with the sources you provided and point out to the user any claim they do not state (wrong team, count or date). Then call revise_episode with the fixes and the user\'s changes, or publish_episode once the user approves.',
+            'next' => 'Before showing the script, compare each line and the summary with the sources you provided and point out to the user any claim they do not state (wrong team, count or date). Then call revise_episode with the fixes and the user\'s changes, edit_line for a line whose exact words the user gives, or publish_episode once the user approves.',
         ];
     }
 }

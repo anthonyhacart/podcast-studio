@@ -27,14 +27,18 @@
                     {% if line.chapter %}
                         <h2 class="h5 {{ loop.first ? '' : 'mt-4' }}">{{ line.chapter }}</h2>
                     {% endif %}
-                    <p class="{{ loop.last ? 'mb-0' : '' }}">
-                        <button type="submit" id="listen-{{ loop.index }}" form="listen" formaction="{{ path('app_studio_listen', {id: id, number: loop.index}) }}" class="listen btn btn-link btn-sm p-0 me-1 text-decoration-none" data-listen-target="button" aria-label="Listen to line {{ loop.index }}" aria-describedby="listen-status-{{ loop.index }}"></button>
-                        <strong>{{ show.hosts[line.host].name ?? line.host }}</strong>
-                        <span class="text-body-secondary small">({{ line.emotion }})</span>
-                        {{ line.text }}
-                        {% for number in line.sources %}<sup><a href="#source-{{ number }}">[{{ number }}]</a></sup>{% endfor %}
-                        <span id="listen-status-{{ loop.index }}" class="d-block small text-body-secondary" data-listen-target="status" role="status"></span>
-                    </p>
+                    {# "Edit" puts the form of studio/line.html.twig in the frame; the other links leave it #}
+                    <turbo-frame id="line-{{ loop.index }}" class="d-block" target="_top">
+                        <p class="{{ loop.last ? 'mb-0' : '' }}">
+                            <button type="submit" id="listen-{{ loop.index }}" form="listen" formaction="{{ path('app_studio_listen', {id: id, number: loop.index}) }}" class="listen btn btn-link btn-sm p-0 me-1 text-decoration-none" data-listen-target="button" aria-label="Listen to line {{ loop.index }}" aria-describedby="listen-status-{{ loop.index }}"></button>
+                            <strong>{{ show.hosts[line.host].name ?? line.host }}</strong>
+                            <span class="text-body-secondary small">({{ line.emotion }})</span>
+                            {{ line.text }}
+                            {% for number in line.sources %}<sup><a href="#source-{{ number }}">[{{ number }}]</a></sup>{% endfor %}
+                            <a class="edit small ms-1" href="{{ path('app_studio_line', {id: id, number: loop.index}) }}" data-turbo-frame="line-{{ loop.index }}" aria-label="Edit line {{ loop.index }}"{{ app.request.query.getString('line') == loop.index ? ' autofocus' }}>Edit</a>
+                            <span id="listen-status-{{ loop.index }}" class="d-block small text-body-secondary" data-listen-target="status" role="status"></span>
+                        </p>
+                    </turbo-frame>
                 {% endfor %}
             </twig:Card:Body>
         </twig:Card>

@@ -13,11 +13,14 @@ use Symfony\AI\Store\IndexerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Lock\LockInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Throwable;
 
+use function Symfony\Component\String\u;
+
 /**
- * The editorial workflow: draft a script from a brief, revise it on request, publish it
+ * The editorial workflow: draft a script from a brief, revise or edit it, publish it
  * as audio, add it to the show's memory, and take the questions it answers out of the mailbox.
  */
 final readonly class Studio
@@ -25,6 +28,7 @@ final readonly class Studio
     public function __construct(
         private EpisodeRepository $episodes,
         private ScriptWriter $writer,
+        private ScriptChecker $checker,
         private Voice $voice,
         private Mp3Joiner $joiner,
         private Transcript $transcript,
@@ -60,20 +64,58 @@ final readonly class Studio
     }
 
     /**
-     * @throws AlreadyPublishedException
+     * @throws BusyEpisodeException|AlreadyPublishedException
      * @throws InvalidScriptException
      * @throws AgentException|PlatformException
      */
     public function revise(string $id, string $instructions): Script
     {
-        if ($this->episodes->isPublished($id)) {
-            throw new AlreadyPublishedException($id);
+        $lock = $this->lockDraft($id);
+        try {
+            $script = $this->writer->revise($this->episodes->brief($id), $this->episodes->script($id), $instructions);
+            $this->episodes->saveScript($id, $script);
+
+            return $script;
+        } finally {
+            $lock->release();
         }
+    }
 
-        $script = $this->writer->revise($this->episodes->brief($id), $this->episodes->script($id), $instructions);
-        $this->episodes->saveScript($id, $script);
+    /**
+     * Changes one line in the editor's own words, without the writer. Its host, its sources and its chapter stay.
+     *
+     * @param int         $number  the number of the line in the script, from 1
+     * @param string      $current what the line says now, as the editor read it
+     * @param string|null $emotion one of the host's, none to keep the one of the line
+     *
+     * @throws InvalidArgumentException                       when there is no such draft or line
+     * @throws BusyEpisodeException|AlreadyPublishedException
+     * @throws StaleLineException                             when the line no longer says $current
+     * @throws InvalidLineException                           when the change breaks a rule of the script
+     */
+    public function editLine(string $id, int $number, string $current, string $text, ?string $emotion = null): Script
+    {
+        $lock = $this->lockDraft($id);
+        try {
+            $brief = $this->episodes->brief($id);
+            $script = $this->episodes->script($id);
+            $line = $script->line($number);
+            // a browser and an MCP client do not send line breaks and spaces back as they got them
+            if (!u($line->text)->collapseWhitespace()->equalsTo(u($current)->collapseWhitespace())) {
+                throw new StaleLineException($number, $line->text);
+            }
 
-        return $script;
+            $edited = $script->withLine($number, new Line($line->host, $emotion ?? $line->emotion, u($text)->collapseWhitespace()->toString(), $line->sources, $line->chapter));
+            // only what this change breaks: the emotions of the other lines may be unknown to a voice engine chosen since
+            if ([] !== $problems = array_values(array_diff($this->checker->check($edited, $brief), $this->checker->check($script, $brief)))) {
+                throw new InvalidLineException($problems);
+            }
+            $this->episodes->saveScript($id, $edited);
+
+            return $edited;
+        } finally {
+            $lock->release();
+        }
     }
 
     /**
@@ -101,24 +143,16 @@ final readonly class Studio
      * When the voice service refuses a line (its moderation flags lines on any topic,
      * sometimes wrongly), the writer rephrases that line and the episode is voiced again, once.
      *
-     * @throws AlreadyPublishingException|AlreadyPublishedException when it is being published, or already is
-     * @throws UnspeakableLineException|InvalidScriptException      when a line is refused again, or its rewrite breaks the rules
-     * @throws VoicelessHostException                               when a host of the script has no voice for the voice engine in use
-     * @throws AgentException|PlatformException                     when the writer or the voices cannot be reached
+     * @throws BusyEpisodeException|AlreadyPublishedException  when it is being published, or already is
+     * @throws UnspeakableLineException|InvalidScriptException when a line is refused again, or its rewrite breaks the rules
+     * @throws VoicelessHostException                          when a host of the script has no voice for the voice engine in use
+     * @throws AgentException|PlatformException                when the writer or the voices cannot be reached
      */
     public function publish(string $id): Published
     {
-        $lock = $this->locks->createLock("publish-{$id}");
-        if (!$lock->acquire()) {
-            throw new AlreadyPublishingException($id);
-        }
-
+        // checked under the lock: a second request waits for neither the voices nor the bill
+        $lock = $this->lockDraft($id);
         try {
-            // checked under the lock: a second request waits for neither the voices nor the bill
-            if ($this->episodes->isPublished($id)) {
-                throw new AlreadyPublishedException($id);
-            }
-
             return $this->voiceAndPublish($id);
         } finally {
             $lock->release();
@@ -128,25 +162,36 @@ final readonly class Studio
     /**
      * Deletes a draft. The listener questions it answers stay in the mailbox, for another episode.
      *
-     * @throws AlreadyPublishingException|AlreadyPublishedException when it is being published, or already is
+     * @throws BusyEpisodeException|AlreadyPublishedException when it is being published, or already is
      */
     public function discard(string $id): void
     {
-        // the lock of publish(): a draft is not deleted while the hosts record it
-        $lock = $this->locks->createLock("publish-{$id}");
-        if (!$lock->acquire()) {
-            throw new AlreadyPublishingException($id);
-        }
-
+        $lock = $this->lockDraft($id);
         try {
-            if ($this->episodes->isPublished($id)) {
-                throw new AlreadyPublishedException($id);
-            }
-
             $this->episodes->remove($id);
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * One thing at a time is done to an episode, and only while it is a draft. The caller releases the lock.
+     *
+     * @throws BusyEpisodeException|AlreadyPublishedException
+     */
+    private function lockDraft(string $id): LockInterface
+    {
+        $lock = $this->locks->createLock("episode-{$id}");
+        if (!$lock->acquire()) {
+            throw new BusyEpisodeException($id);
+        }
+        if ($this->episodes->isPublished($id)) {
+            $lock->release();
+
+            throw new AlreadyPublishedException($id);
+        }
+
+        return $lock;
     }
 
     private function voiceAndPublish(string $id): Published
