@@ -1,0 +1,4 @@
+# The scheduler hands the series to the worker through its own transport, "scheduler_series"
+# (src/Series/SeriesSchedule.php): there is no queue to configure.
+framework:
+    messenger: ~

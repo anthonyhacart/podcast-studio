@@ -4,12 +4,8 @@ declare(strict_types=1);
 
 namespace App\Episode;
 
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\String\TruncateMode;
-use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 use function Symfony\Component\String\u;
 
@@ -22,36 +18,14 @@ final readonly class SourceReader
     /** What the writer gets from one page: about 1,500 words. */
     public const MAX_CHARACTERS = 10_000;
 
-    private const MAX_BYTES = 2_000_000;
-
     public function __construct(
-        #[Autowire(service: PublicWebClient::class)] private HttpClientInterface $client,
+        private Downloader $downloader,
     ) {
     }
 
     public function read(string $url): Source
     {
-        try {
-            $response = $this->client->request('GET', $url);
-            $type = $response->getHeaders()['content-type'][0] ?? 'text/html';
-            if (!str_starts_with($type, 'text/')) {
-                $response->cancel();
-
-                throw new UnreadableSourceException($url, 'it is not a web page');
-            }
-            $body = '';
-            foreach ($this->client->stream($response) as $chunk) {
-                $body .= $chunk->getContent();
-                if (\strlen($body) > self::MAX_BYTES) {
-                    $response->cancel();
-                    break;
-                }
-            }
-        } catch (HttpExceptionInterface $e) {
-            throw new UnreadableSourceException($url, \sprintf('the site answered with an error %d', $e->getResponse()->getStatusCode()), $e);
-        } catch (ExceptionInterface $e) {
-            throw new UnreadableSourceException($url, 'the site could not be reached', $e);
-        }
+        [$body, $type] = $this->downloader->download($url, '~^text/~', 'it is not a web page');
 
         [$title, $text] = str_contains($type, 'html') ? $this->page($body, $type, $url) : [null, trim($body)];
         if ('' === $text) {

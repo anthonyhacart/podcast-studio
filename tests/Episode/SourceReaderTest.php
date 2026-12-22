@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Episode;
 
+use App\Episode\Downloader;
 use App\Episode\Source;
 use App\Episode\SourceReader;
 use App\Episode\UnreadableSourceException;
@@ -92,7 +93,7 @@ final class SourceReaderTest extends TestCase
 
     private function read(string $body, string $type = 'text/html; charset=UTF-8', int $status = 200): Source
     {
-        $reader = new SourceReader(new MockHttpClient(new MockResponse($body, ['http_code' => $status, 'response_headers' => ['Content-Type' => $type]])));
+        $reader = new SourceReader(new Downloader(new MockHttpClient(new MockResponse($body, ['http_code' => $status, 'response_headers' => ['Content-Type' => $type]]))));
 
         return $reader->read(self::URL);
     }

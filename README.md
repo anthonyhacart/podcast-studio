@@ -118,6 +118,25 @@ A script you leave for later waits under "Drafts" on the same page, whether it w
 
 The same `Studio` service runs behind the MCP tools and behind these pages; the browser only adds what an MCP client does on its own, finding and reading the sources.
 
+## Series: a draft every week
+
+An episode you make again and again can prepare itself. Describe it under `app.series` in `config/services.yaml`:
+
+```yaml
+app.series:
+    symfony-weekly:
+        topic: 'What is new in Symfony'
+        schedule: '0 7 * * 1'          # every Monday at 7:00
+        timezone: Europe/Paris
+        feed: https://feeds.feedburner.com/symfony/blog
+```
+
+With a `feed` (RSS or Atom), each draft is about what is new in it since the last one, and nothing is drafted when nothing is new. Without one, or with `search: true`, the hosts search the web, which needs a `TAVILY_API_KEY`. `minutes`, `tone` and `hosts` are optional.
+
+Then start the worker: `make worker` with Docker only, or `symfony console messenger:consume scheduler_series`. The draft waits in `/studio`: **nothing is ever published without you**.
+
+`bin/console app:series:draft symfony-weekly` prepares a draft right now, and can also be called by your own cron instead of the worker. `bin/console debug:scheduler` tells the next dates.
+
 ## Interrupt the hosts
 
 Under each episode, "Interrupt the hosts" pauses it and records your question. The two hosts answer it aloud in a few seconds, from the sources of the episode and knowing what you have heard so far, then the episode goes on. Neither the question nor the answer is kept. To have a question answered in a coming episode instead, record it under "Ask the hosts".
@@ -160,7 +179,7 @@ There is no login: anyone who reaches `/studio` or the MCP endpoint can spend yo
 | Store, Postgres bridge | The show's memory: a vectorizer, an indexer with a custom loader, pgvector |
 | Platform test replay | Cassettes: the demo and the end-to-end tests run without a key |
 
-Also: Symfony UX Toolkit (Bootstrap kit), Stimulus (microphone, chapters), AssetMapper, Clock, Uid, RateLimiter, Serializer, Validator (`#[MapUploadedFile]`), Form (with CSRF protection), and to read the pages given as sources, HttpClient (`NoPrivateNetworkHttpClient`: a link never reaches the private network) and DomCrawler.
+Also: Symfony UX Toolkit (Bootstrap kit), Stimulus (microphone, chapters), AssetMapper, Clock, Uid, RateLimiter, Scheduler, Serializer, Validator (`#[MapUploadedFile]`), Form (with CSRF protection), and to read the pages given as sources, HttpClient (`NoPrivateNetworkHttpClient`: a link never reaches the private network) and DomCrawler.
 
 ## Quality
 

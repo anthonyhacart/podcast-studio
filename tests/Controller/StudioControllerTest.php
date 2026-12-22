@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Episode\Brief;
+use App\Episode\Downloader;
 use App\Episode\EpisodeRepository;
 use App\Episode\Findings;
 use App\Episode\Line;
@@ -469,7 +470,7 @@ final class StudioControllerTest extends WebTestCase
         $agent = self::createStub(AgentInterface::class);
         $agent->method('call')->willReturn($execution);
 
-        self::getContainer()->set(Researcher::class, new Researcher($agent, new SourceReader(new MockHttpClient($pages)), new MockClock(), $key));
+        self::getContainer()->set(Researcher::class, new Researcher($agent, new SourceReader(new Downloader(new MockHttpClient($pages))), new MockClock(), $key));
     }
 
     private function draft(?Brief $brief = null): void

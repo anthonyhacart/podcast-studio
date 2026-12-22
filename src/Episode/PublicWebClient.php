@@ -9,8 +9,8 @@ use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * The HTTP client that reads the pages given as sources. Their URLs are typed in a
- * form: it never calls the private network, and gives up on a slow page.
+ * The HTTP client that reads the pages given as sources, and the feeds. Their URLs are typed
+ * in a form or found in a feed: it never calls the private network, and gives up on a slow page.
  */
 final class PublicWebClient implements HttpClientInterface
 {
@@ -25,7 +25,7 @@ final class PublicWebClient implements HttpClientInterface
             'max_duration' => 20,
             'max_redirects' => 5,
             'headers' => [
-                'Accept' => 'text/html, text/plain',
+                'Accept' => 'text/html, text/plain, application/rss+xml, application/atom+xml, application/xml',
                 'User-Agent' => 'PodcastStudio (+https://github.com/anthonyhacart/podcast-studio)',
             ],
         ])));
