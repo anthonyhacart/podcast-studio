@@ -51,7 +51,7 @@ final class EpisodeToolsTest extends KernelTestCase
         self::assertIsString($draft['title']);
         self::assertIsString($draft['script']);
         self::assertStringStartsWith('## ', $draft['script']);
-        self::assertStringContainsString("\nPaul (", $draft['script']);
+        self::assertStringContainsString("\n1. Paul (", $draft['script']);
         self::assertIsString($draft['summary']);
         self::assertIsString($draft['next']);
         self::assertStringContainsString('publish_episode once the user approves', $draft['next']);
@@ -127,7 +127,7 @@ final class EpisodeToolsTest extends KernelTestCase
 
     public function testRefusesToPublishAnEpisodeAlreadyBeingPublished(): void
     {
-        $lock = self::getContainer()->get(LockFactory::class)->createLock('publish-20261104-100000-abcd');
+        $lock = self::getContainer()->get(LockFactory::class)->createLock('episode-20261104-100000-abcd');
         self::assertTrue($lock->acquire());
 
         try {
@@ -140,11 +140,37 @@ final class EpisodeToolsTest extends KernelTestCase
         }
     }
 
-    private function published(): void
+    public function testChangesALineToTheWordsOfTheUser(): void
+    {
+        $this->draft();
+
+        $draft = self::getContainer()->get(EpisodeTools::class)->editLine('20261104-100000-abcd', 2, Fixtures::script()->lines[1]->text, 'It was fine, I suppose, for a final that long and that loud.', 'sarcasm');
+
+        self::assertIsString($draft['script']);
+        self::assertStringContainsString("\n2. Jane (sarcasm): It was fine, I suppose, for a final that long and that loud.\n", $draft['script']);
+    }
+
+    public function testDoesNotChangeALineTheClientDidNotRead(): void
+    {
+        $this->draft();
+
+        $this->expectException(ToolCallException::class);
+        $this->expectExceptionMessage('Line 2 is not the one you read, the script has changed. It now says: "word word');
+
+        self::getContainer()->get(EpisodeTools::class)->editLine('20261104-100000-abcd', 2, 'Something else.', 'It was fine.');
+    }
+
+    private function draft(): void
     {
         $episodes = self::getContainer()->get(EpisodeRepository::class);
         $episodes->saveBrief('20261104-100000-abcd', Fixtures::brief());
         $episodes->saveScript('20261104-100000-abcd', Fixtures::script());
+    }
+
+    private function published(): void
+    {
+        $episodes = self::getContainer()->get(EpisodeRepository::class);
+        $this->draft();
         $episodes->savePublished('20261104-100000-abcd', new Published('20261104-100000-abcd', 'Worlds, the knockouts', 125.0, new DateTimeImmutable('2026-11-04 10:00')), (string) file_get_contents(Fixtures::PAUSE), "WEBVTT\n");
     }
 }

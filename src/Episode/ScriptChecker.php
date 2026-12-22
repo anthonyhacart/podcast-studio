@@ -15,7 +15,7 @@ final readonly class ScriptChecker
 {
     private const MIN_LENGTH_RATIO = 0.6;
     private const MAX_LENGTH_RATIO = 1.5;
-    private const MAX_LINE_CHARACTERS = 400;
+    public const MAX_LINE_CHARACTERS = 400;
     private const MIN_CHAPTERS = 2;
     private const MAX_CHAPTERS = 6;
     // episodes are heard later: relative days would be wrong by then

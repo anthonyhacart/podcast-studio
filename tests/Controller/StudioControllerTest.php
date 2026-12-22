@@ -7,6 +7,7 @@ namespace App\Tests\Controller;
 use App\Episode\Brief;
 use App\Episode\EpisodeRepository;
 use App\Episode\Findings;
+use App\Episode\Line;
 use App\Episode\PublicWebClient;
 use App\Episode\Published;
 use App\Episode\Researcher;
@@ -268,7 +269,7 @@ final class StudioControllerTest extends WebTestCase
     {
         $this->draft();
         $this->client->request('GET', '/studio');
-        $lock = self::getContainer()->get(LockFactory::class)->createLock('publish-'.self::ID);
+        $lock = self::getContainer()->get(LockFactory::class)->createLock('episode-'.self::ID);
         self::assertTrue($lock->acquire());
 
         try {
@@ -331,6 +332,93 @@ final class StudioControllerTest extends WebTestCase
         self::assertStringContainsString($error, (string) $this->client->getResponse()->getContent());
     }
 
+    public function testTheEditorChangesALine(): void
+    {
+        $this->draft();
+
+        $this->edit(1, "Fifteen words is what this line should have, so here they are,\n all of them.", 'excited');
+
+        self::assertResponseRedirects('/studio/'.self::ID.'?line=1');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('#line-1', '(excited) Fifteen words is what this line should have, so here they are, all of them.');
+        self::assertSelectorExists('#line-1 a.edit[autofocus]');
+        // the rest of the line stays, and the other lines too
+        self::assertSelectorExists('#line-1 a[href="#source-1"]');
+        $script = self::getContainer()->get(EpisodeRepository::class)->script(self::ID);
+        self::assertSame('The format', $script->lines[0]->chapter);
+        self::assertEquals(\array_slice(Fixtures::script()->lines, 1), \array_slice($script->lines, 1));
+    }
+
+    #[TestWith(['We will know tomorrow.', 'Line 1 says "tomorrow"'])]
+    #[TestWith(['What a *final*!', 'Line 1 has markup'])]
+    #[TestWith(['', 'This value should not be blank.'])]
+    public function testAnEditedLineFollowsTheRulesOfTheScript(string $text, string $error): void
+    {
+        $this->draft();
+
+        $this->edit(1, $text);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#line-1 form', $error);
+        self::assertEquals(Fixtures::script(), self::getContainer()->get(EpisodeRepository::class)->script(self::ID));
+    }
+
+    public function testAnotherLineThatAlreadyBreaksARuleDoesNotPreventAnEdit(): void
+    {
+        $this->draft();
+        $episodes = self::getContainer()->get(EpisodeRepository::class);
+        // an emotion of the voice engine the script was drafted with
+        $episodes->saveScript(self::ID, Fixtures::script()->withLine(2, new Line('jane', 'cheerful', Fixtures::script()->lines[1]->text, [])));
+
+        $this->edit(1, Fixtures::script()->lines[0]->text, 'excited');
+
+        self::assertResponseRedirects();
+        self::assertSame('excited', $episodes->script(self::ID)->lines[0]->emotion);
+    }
+
+    public function testDoesNotOverwriteALineChangedInTheMeantime(): void
+    {
+        $this->draft();
+        $form = $this->client->request('GET', '/studio/'.self::ID.'/lines/1')->selectButton('Save the line')->form(['line_edit[text]' => 'My words.']);
+        $episodes = self::getContainer()->get(EpisodeRepository::class);
+        $episodes->saveScript(self::ID, $changed = Fixtures::script()->withLine(1, new Line('paul', 'neutral', 'The words of someone else.', [1], 'The format')));
+
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#line-1 form', 'It now says: "The words of someone else."');
+        self::assertEquals($changed, $episodes->script(self::ID));
+    }
+
+    #[TestWith(['/lines/1', 'Save the line', 'line_edit[text]'])]
+    #[TestWith(['', 'Rewrite the script', 'revision[instructions]'])]
+    public function testDoesNotChangeADraftBeingRecorded(string $page, string $button, string $field): void
+    {
+        $this->draft();
+        $this->client->request('GET', '/studio/'.self::ID.$page);
+        $lock = self::getContainer()->get(LockFactory::class)->createLock('episode-'.self::ID);
+        self::assertTrue($lock->acquire());
+
+        try {
+            $this->client->submitForm($button, [$field => 'Shorter.']);
+        } finally {
+            $lock->release();
+        }
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', 'is already being published or changed');
+        self::assertEquals(Fixtures::script(), self::getContainer()->get(EpisodeRepository::class)->script(self::ID));
+    }
+
+    public function testThereIsNoLineToEditAfterTheLast(): void
+    {
+        $this->draft();
+
+        $this->client->request('GET', '/studio/'.self::ID.'/lines/11');
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testAnUnknownDraftIsNotFound(): void
     {
         $this->client->request('GET', '/studio/20261104-100000-ffff');
@@ -341,6 +429,12 @@ final class StudioControllerTest extends WebTestCase
     private function voices(MockResponse ...$answers): void
     {
         self::getContainer()->set(Voice::class, Fixtures::voice('voxtral', new MockHttpClient($answers)));
+    }
+
+    private function edit(int $number, string $text, string $emotion = 'neutral'): void
+    {
+        $this->client->request('GET', '/studio/'.self::ID.'/lines/'.$number);
+        $this->client->submitForm('Save the line', ['line_edit[text]' => $text, 'line_edit[emotion]' => $emotion]);
     }
 
     /**

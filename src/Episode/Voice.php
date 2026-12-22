@@ -65,9 +65,8 @@ final readonly class Voice
     public function speakLine(Script $script, int $number): string
     {
         $i = $number - 1;
-        $line = $script->lines[$i] ?? throw new InvalidArgumentException(\sprintf('The script has no line %d.', $number));
 
-        return $this->voice([$i => $line])[$i];
+        return $this->voice([$i => $script->line($number)])[$i];
     }
 
     /**

@@ -9,7 +9,7 @@ mcp:
                 1. Check listener_questions: when one fits the topic, or the user asks for a mailbag episode, pass its id to draft_episode and bring sources that answer it.
                 2. Gather sources on the topic yourself (web search, files, what the user gave you) and put every fact the hosts need in the notes of each source: the hosts only use these facts.
                 3. Call draft_episode, then show the script to the user. Before that, compare each line with your sources and point out any claim they do not state.
-                4. Call revise_episode with the fixes and the user's changes, as many times as needed.
+                4. Call revise_episode with the fixes and the user's changes, as many times as needed; edit_line when the user gives the exact words of a line.
                 5. Call publish_episode only once the user approves the script.
                 Paul and Jane host the show. It has other hosts: when the user names two, pass their ids as hosts to draft_episode; a wrong id is answered with the list.
             registry: 'App\Mcp\'

@@ -93,6 +93,7 @@ The engines and the voices of each host for each engine are in `config/services.
 | `listener_questions` | Lists the questions listeners recorded on the show's page |
 | `draft_episode` | Writes the script from a topic, the sources the client gathered and, optionally, listener questions and the two hosts of the episode |
 | `revise_episode` | Rewrites it following the editor's instructions |
+| `edit_line` | Changes one line to the editor's exact words or to another emotion, without rewriting the rest |
 | `publish_episode` | Voices the approved script and publishes it to the feed |
 | `search_episodes` | Searches what the hosts said in past episodes, by meaning |
 
@@ -110,7 +111,7 @@ No MCP client? Open http://127.0.0.1:8000/studio (port 8002 with Docker only): y
 
 1. **Give a topic**, a length, a tone, choose the two hosts, and tick the listener questions to answer.
 2. **Choose where the facts come from.** With a `TAVILY_API_KEY`, "Let the hosts search the web for their sources" is ticked: the hosts find up to five pages themselves. Untick it to give your own links, one per line. Either way you can add notes of your own.
-3. **Review the script**, each line next to the sources it cites, press ▶ to hear one, and ask for changes until it is right. A line you heard is kept for 30 days: publishing does not voice it, nor pay for it, again.
+3. **Review the script**, each line next to the sources it cites, press ▶ to hear one, "Edit" to change its words or its emotion yourself, and ask for changes until it is right. A line you heard is kept for 30 days: publishing does not voice it, nor pay for it, again.
 4. **Record and publish**: the episode lands on the home page and in the feed.
 
 A script you leave for later waits under "Drafts" on the same page, whether it was written there or by an MCP client: open it to go on, or delete it.
@@ -144,7 +145,7 @@ There is no login: anyone who reaches `/studio` or the MCP endpoint can spend yo
 
 | Component | Used for |
 | --- | --- |
-| MCP Bundle + PHP MCP SDK | Five tools, server `instructions` for any client, readable tool errors, HTTP and STDIO |
+| MCP Bundle + PHP MCP SDK | Six tools, server `instructions` for any client, readable tool errors, HTTP and STDIO |
 | AI Bundle, Agent | Two agents, `writer` and `researcher` (prompts in `config/prompts/`), each with its toolbox |
 | Agent, tools | `search_past_episodes`, the project's own tool (`#[AsTool]`), and the Tavily bridge for the web search; the sources that bridge collects (`include_sources`) limit what the researcher can pick |
 | Platform, structured output | `Script`, `Line` and `Findings` DTOs as the agents' response formats |

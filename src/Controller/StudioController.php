@@ -5,22 +5,26 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Episode\AlreadyPublishedException;
-use App\Episode\AlreadyPublishingException;
 use App\Episode\Brief;
 use App\Episode\Briefing;
+use App\Episode\BusyEpisodeException;
 use App\Episode\Draft;
 use App\Episode\EpisodeRepository;
+use App\Episode\InvalidLineException;
 use App\Episode\InvalidScriptException;
+use App\Episode\LineEdit;
 use App\Episode\NewEpisode;
 use App\Episode\NothingFoundException;
 use App\Episode\Researcher;
 use App\Episode\Revision;
 use App\Episode\Script;
+use App\Episode\StaleLineException;
 use App\Episode\Studio;
 use App\Episode\UnreadableSourceException;
 use App\Episode\UnspeakableLineException;
 use App\Episode\VoicelessHostException;
 use App\Form\DiscardType;
+use App\Form\LineEditType;
 use App\Form\ListenType;
 use App\Form\NewEpisodeType;
 use App\Form\PublishType;
@@ -99,7 +103,7 @@ final class StudioController extends AbstractController
                 $this->studio->revise($id, $revision->instructions);
 
                 return $this->redirectToRoute('app_studio_review', ['id' => $id], Response::HTTP_SEE_OTHER);
-            } catch (InvalidScriptException $e) {
+            } catch (BusyEpisodeException|AlreadyPublishedException|InvalidScriptException $e) {
                 $form->addError(new FormError($e->getMessage()));
             } catch (AgentException|PlatformException) {
                 $form->addError(new FormError(self::UNAVAILABLE));
@@ -126,7 +130,7 @@ final class StudioController extends AbstractController
 
         try {
             $episode = $this->studio->publish($id);
-        } catch (AlreadyPublishedException|AlreadyPublishingException|UnspeakableLineException|VoicelessHostException|InvalidScriptException|AgentException|PlatformException $e) {
+        } catch (AlreadyPublishedException|BusyEpisodeException|UnspeakableLineException|VoicelessHostException|InvalidScriptException|AgentException|PlatformException $e) {
             // the studio's own refusals say what to do; an outage of the API does not
             $this->addFlash('danger', $e instanceof AgentException || $e instanceof PlatformException ? self::UNAVAILABLE : $e->getMessage());
 
@@ -136,6 +140,46 @@ final class StudioController extends AbstractController
         $this->addFlash('success', \sprintf('"%s" is published.', $episode->title).(null === $episode->rephrased ? '' : " {$episode->rephrased}."));
 
         return $this->redirectToRoute('app_home', status: Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * The form to change a line, in place of the line on the review page (a Turbo frame).
+     */
+    #[Route('/{id}/lines/{number}', name: 'line', requirements: ['id' => EpisodeRepository::ID, 'number' => Requirement::POSITIVE_INT], methods: ['GET', 'POST'])]
+    public function line(string $id, int $number, Request $request): Response
+    {
+        [$brief, $script] = $this->draft($id);
+        if ($this->episodes->isPublished($id)) {
+            return $this->redirectToRoute('app_home');
+        }
+        try {
+            $line = $script->line($number);
+        } catch (InvalidArgumentException $e) {
+            throw $this->createNotFoundException($e->getMessage(), $e);
+        }
+
+        $host = $this->show->hosts[$line->host] ?? null;
+        $form = $this->createForm(LineEditType::class, $edit = new LineEdit($line->text, $line->emotion, $line->text), [
+            'host' => $host->name ?? $line->host,
+            // the line keeps its emotion, even one the voice engine in use does not have
+            'emotions' => array_values(array_unique([...array_keys($host->voices ?? []), $line->emotion])),
+        ])->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $this->studio->editLine($id, $number, $edit->current, $edit->text, $edit->emotion);
+
+                return $this->redirectToRoute('app_studio_review', ['id' => $id, 'line' => $number], Response::HTTP_SEE_OTHER);
+            } catch (InvalidLineException $e) {
+                foreach ($e->problems as $problem) {
+                    $form->addError(new FormError($problem));
+                }
+            } catch (StaleLineException|BusyEpisodeException|AlreadyPublishedException $e) {
+                $form->addError(new FormError($e->getMessage()));
+            }
+        }
+
+        return $this->render('studio/line.html.twig', ['id' => $id, 'number' => $number, 'show' => $this->show, 'brief' => $brief, 'script' => $script, 'line' => $line, 'form' => $form]);
     }
 
     /**
@@ -156,7 +200,7 @@ final class StudioController extends AbstractController
         } catch (AlreadyPublishedException $e) {
             return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_CONFLICT);
         } catch (UnspeakableLineException) {
-            return new JsonResponse(['error' => 'The voice service refused this line, most likely its moderation. Ask for another wording below.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return new JsonResponse(['error' => 'The voice service refused this line, most likely its moderation. Edit it, or ask for another wording below.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (VoicelessHostException $e) {
             return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (PlatformException) {
@@ -179,7 +223,7 @@ final class StudioController extends AbstractController
         try {
             $this->studio->discard($id);
             $this->addFlash('success', \sprintf('The draft "%s" is deleted.', $script->title));
-        } catch (AlreadyPublishedException|AlreadyPublishingException $e) {
+        } catch (AlreadyPublishedException|BusyEpisodeException $e) {
             $this->addFlash('danger', $e->getMessage());
         }
 
