@@ -52,7 +52,7 @@
             {% set episode = item.episode %}
             {% set latest = loop.first %}
             <twig:Card class="episode mb-4 shadow-sm">
-                <twig:Card:Body data-controller="player">
+                <twig:Card:Body data-controller="player interrupt" data-interrupt-url-value="{{ path('app_episode_answer', {id: episode.id}) }}" data-interrupt-token-value="{{ csrf_token('submit') }}">
                     <twig:Card:Title tag="h3" class="h4">{{ episode.title }}</twig:Card:Title>
                     <twig:Card:Subtitle class="mb-3 text-body-secondary">
                         {{ episode.publishedAt|date('j F Y') }} · with {{ (item.brief.hosts ?: show.cast)|map(id => show.hosts[id].name ?? id)|join(' and ') }}
@@ -62,7 +62,17 @@
                     {% if item.script.summary %}
                         <p class="summary">{{ item.script.summary }}</p>
                     {% endif %}
-                    <audio class="w-100 mb-3" controls preload="none" src="{{ path('app_episode_audio', {id: episode.id}) }}" data-player-target="audio"></audio>
+                    <audio class="w-100 mb-3" controls preload="none" src="{{ path('app_episode_audio', {id: episode.id}) }}" data-player-target="audio" data-interrupt-target="episode" data-action="play->interrupt#hush"></audio>
+                    <div class="mb-3">
+                        <twig:Button color="secondary" outline size="sm" data-interrupt-target="button" data-action="interrupt#toggle">Interrupt the hosts</twig:Button>
+                        <span class="small text-body-secondary ms-2" data-interrupt-target="status" role="status"></span>
+                        <div class="exchange border-start ps-3 mt-3" data-interrupt-target="exchange" hidden>
+                            <p><strong>You</strong> <span data-interrupt-target="question"></span></p>
+                            <div data-interrupt-target="lines"></div>
+                            <audio class="w-100" controls data-interrupt-target="answer" data-action="ended->interrupt#resume" aria-label="The answer of the hosts"></audio>
+                            <p class="small text-body-secondary mb-0">Answered on the spot from the sources of the episode, and not kept. Nobody checked it: the hosts can get a fact wrong.</p>
+                        </div>
+                    </div>
                     {% if episode.chapters %}
                         <ol class="chapters list-unstyled mb-3">
                             {% for chapter in episode.chapters %}

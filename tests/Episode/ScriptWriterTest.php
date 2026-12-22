@@ -7,6 +7,7 @@ namespace App\Tests\Episode;
 use App\Episode\Brief;
 use App\Episode\InvalidScriptException;
 use App\Episode\Line;
+use App\Episode\Rundown;
 use App\Episode\Script;
 use App\Episode\ScriptChecker;
 use App\Episode\ScriptWriter;
@@ -105,7 +106,7 @@ final class ScriptWriterTest extends TestCase
             return $execution;
         });
 
-        return new ScriptWriter($agent, new ScriptChecker(Fixtures::show()), Fixtures::show(), new MockClock('2026-11-04 10:00'));
+        return new ScriptWriter($agent, new ScriptChecker(Fixtures::show()), new Rundown(Fixtures::show()), Fixtures::show(), new MockClock('2026-11-04 10:00'));
     }
 
     private function lastUserText(): string

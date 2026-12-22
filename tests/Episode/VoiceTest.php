@@ -121,6 +121,16 @@ final class VoiceTest extends TestCase
         self::assertSame(['It was fine.', 'What a final!'], $this->spoken());
     }
 
+    public function testAnAnswerToAListenerIsNotKept(): void
+    {
+        $voice = $this->voice('voxtral', static fn () => new MockResponse((string) json_encode(['audio_data' => base64_encode(self::mp3())])));
+
+        $voice->speak(self::dialogue(), keep: false);
+
+        self::assertCount(2, $this->requests);
+        self::assertSame([], array_filter($this->clips->getValues()));
+    }
+
     public function testTheSameWordsWithAnotherVoiceOrEngineAreAnotherClip(): void
     {
         $answer = static fn () => new MockResponse(self::mp3(), ['response_headers' => ['content-type' => 'audio/mpeg']]);

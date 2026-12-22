@@ -38,6 +38,18 @@ final readonly class Transcript
         return $vtt;
     }
 
+    /**
+     * @param string $vtt a transcript made by vtt()
+     *
+     * @return int how many lines had started after $seconds
+     */
+    public function linesStartedBefore(string $vtt, float $seconds): int
+    {
+        preg_match_all('/^(\d+):(\d+):(\d+\.\d+) -->/m', $vtt, $cues, \PREG_SET_ORDER);
+
+        return \count(array_filter($cues, static fn (array $cue) => 3600 * (int) $cue[1] + 60 * (int) $cue[2] + (float) $cue[3] < $seconds));
+    }
+
     private function time(float $seconds): string
     {
         $ms = (int) round($seconds * 1000);

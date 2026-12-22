@@ -31,4 +31,13 @@ final class TranscriptTest extends TestCase
 
             VTT, (new Transcript(Fixtures::show()))->vtt($script, [[0.0, 2.49], [2.9075, 3725.25]]));
     }
+
+    public function testCountsTheLinesAListenerHeard(): void
+    {
+        $transcript = new Transcript(Fixtures::show());
+        $script = new Script('Episode', [new Line('paul', 'neutral', 'One.', []), new Line('jane', 'neutral', 'Two --> 00:00:00.000 -->', []), new Line('paul', 'neutral', 'Three.', [])]);
+        $vtt = $transcript->vtt($script, [[0.0, 2.0], [2.5, 60.0], [3661.5, 3670.0]]);
+
+        self::assertSame([0, 1, 1, 2, 2, 3], array_map(static fn (float $at) => $transcript->linesStartedBefore($vtt, $at), [0.0, 0.1, 2.5, 2.6, 3661.0, 3662.0]));
+    }
 }

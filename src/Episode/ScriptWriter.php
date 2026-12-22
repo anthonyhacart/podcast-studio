@@ -23,6 +23,7 @@ final readonly class ScriptWriter
     public function __construct(
         #[Target('writer')] private AgentInterface $writer,
         private ScriptChecker $checker,
+        private Rundown $rundown,
         private Show $show,
         private ClockInterface $clock,
     ) {
@@ -70,16 +71,6 @@ final readonly class ScriptWriter
 
     private function request(Brief $brief): string
     {
-        $hosts = '';
-        foreach ($this->show->cast($brief->hosts) as $host) {
-            $hosts .= \sprintf("- id \"%s\", %s: %s Emotions: %s.\n", $host->id, $host->name, $host->persona, implode(', ', array_keys($host->voices)));
-        }
-
-        $sources = '';
-        foreach ($brief->sources as $i => $source) {
-            $sources .= \sprintf("[%d] %s%s\n%s\n\n", $i + 1, $source->title, $source->url ? " ({$source->url})" : '', $source->notes);
-        }
-
         $questions = '';
         foreach ($brief->questions as $question) {
             $questions .= \sprintf("- %s asks: %s\n", $question->name ?? 'A listener', $question->text);
@@ -92,14 +83,14 @@ final readonly class ScriptWriter
             Today: {$this->clock->now()->format('l j F Y')}.
             Show: "{$this->show->title}", in language "{$this->show->language}".
             Hosts:
-            {$hosts}
+            {$this->rundown->hosts($brief)}
             Topic: {$brief->topic}
             Tone: {$tone}
             Length: about {$words} words.
 
             Sources:
 
-            {$sources}
+            {$this->rundown->sources($brief)}
             MESSAGE.('' === $questions ? '' : "Listener questions to answer on air:\n{$questions}");
     }
 }

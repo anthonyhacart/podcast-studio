@@ -55,10 +55,14 @@ stan: ## PHPStan (level max)
 	$(CONSOLE) cache:warmup --env=dev >/dev/null
 	$(PHP) vendor/bin/phpstan analyse --memory-limit=1G
 
+audit: ## Look for known vulnerabilities in the dependencies
+	$(PHP) composer audit --locked
+	$(CONSOLE) importmap:audit
+
 cs: ## Check coding standards
 	$(PHP) vendor/bin/php-cs-fixer check --diff
 
 cs-fix: ## Fix coding standards
 	$(PHP) vendor/bin/php-cs-fixer fix
 
-.PHONY: help install up down vendor db demo cassette sh logs console qa test e2e stan cs cs-fix
+.PHONY: help install up down vendor db demo cassette sh logs console qa test e2e stan audit cs cs-fix
