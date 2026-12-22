@@ -1,0 +1,7 @@
+framework:
+    rate_limiter:
+        # the answers to the listeners who interrupt an episode, per IP address: each one spends the API keys
+        answers:
+            policy: sliding_window
+            limit: '%env(int:ANSWERS_PER_HOUR)%'
+            interval: '1 hour'

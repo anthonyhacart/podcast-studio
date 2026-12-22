@@ -34,16 +34,48 @@ final readonly class ScriptChecker
      */
     public function check(Script $script, Brief $brief): array
     {
-        $problems = [];
-        $words = 0;
-        $cited = false;
-
         if ([] === $script->lines) {
             return ['The script has no lines.'];
         }
 
+        $problems = $this->checkLines($script->lines, $brief);
+
+        $chapters = \count(array_filter($script->lines, static fn (Line $line) => null !== $line->chapter));
+        if (null === $script->lines[0]->chapter) {
+            $problems[] = 'Line 1 must open a chapter.';
+        }
+        if ($chapters < self::MIN_CHAPTERS || $chapters > self::MAX_CHAPTERS) {
+            $problems[] = \sprintf('The script has %d chapters, make %d to %d.', $chapters, self::MIN_CHAPTERS, self::MAX_CHAPTERS);
+        }
+        if ('' === trim($script->summary)) {
+            $problems[] = 'The summary is empty.';
+        }
+
+        if ([] === array_merge(...array_map(static fn (Line $line) => $line->sources, $script->lines))) {
+            $problems[] = 'No line cites a source: every fact must come from the sources.';
+        }
+
+        $words = array_sum(array_map(static fn (Line $line) => str_word_count($line->text), $script->lines));
+        $target = $brief->minutes * ScriptWriter::WORDS_PER_MINUTE;
+        if ($words < $target * self::MIN_LENGTH_RATIO || $words > $target * self::MAX_LENGTH_RATIO) {
+            $problems[] = \sprintf('The script has %d words, aim for about %d.', $words, $target);
+        }
+
+        return $problems;
+    }
+
+    /**
+     * The rules of any line the hosts say, in an episode or to a listener.
+     *
+     * @param list<Line> $lines
+     *
+     * @return list<string>
+     */
+    public function checkLines(array $lines, Brief $brief): array
+    {
+        $problems = [];
         $cast = $this->show->cast($brief->hosts);
-        foreach ($script->lines as $i => $line) {
+        foreach ($lines as $i => $line) {
             $n = $i + 1;
             $host = $cast[$line->host] ?? null;
             if (null === $host) {
@@ -68,32 +100,10 @@ final readonly class ScriptChecker
                     $problems[] = \sprintf('Line %d cites source %d, which does not exist (sources: 1 to %d).', $n, $source, \count($brief->sources));
                 }
             }
-            $cited = $cited || [] !== $line->sources;
-            $words += str_word_count($line->text);
         }
 
-        if ([] !== $silent = array_diff_key($cast, array_flip(array_map(static fn (Line $line) => $line->host, $script->lines)))) {
+        if ([] !== $silent = array_diff_key($cast, array_flip(array_map(static fn (Line $line) => $line->host, $lines)))) {
             $problems[] = \sprintf('%s never speaks: the episode is a dialogue between its two hosts.', implode(' and ', array_map(static fn (Host $host) => $host->name, $silent)));
-        }
-
-        $chapters = \count(array_filter($script->lines, static fn (Line $line) => null !== $line->chapter));
-        if (null === $script->lines[0]->chapter) {
-            $problems[] = 'Line 1 must open a chapter.';
-        }
-        if ($chapters < self::MIN_CHAPTERS || $chapters > self::MAX_CHAPTERS) {
-            $problems[] = \sprintf('The script has %d chapters, make %d to %d.', $chapters, self::MIN_CHAPTERS, self::MAX_CHAPTERS);
-        }
-        if ('' === trim($script->summary)) {
-            $problems[] = 'The summary is empty.';
-        }
-
-        if (!$cited) {
-            $problems[] = 'No line cites a source: every fact must come from the sources.';
-        }
-
-        $target = $brief->minutes * ScriptWriter::WORDS_PER_MINUTE;
-        if ($words < $target * self::MIN_LENGTH_RATIO || $words > $target * self::MAX_LENGTH_RATIO) {
-            $problems[] = \sprintf('The script has %d words, aim for about %d.', $words, $target);
         }
 
         return $problems;

@@ -23,6 +23,14 @@ ai:
                 file: '%kernel.project_dir%/config/prompts/writer.md'
             tools:
                 - App\Archive\PastEpisodes
+        # Answers a listener who interrupts an episode; Responder checks it and asks again once if needed.
+        responder:
+            platform: 'ai.platform.mistral'
+            model: '%env(RESPONDER_MODEL)%'
+            prompt:
+                file: '%kernel.project_dir%/config/prompts/responder.md'
+            tools:
+                - App\Archive\PastEpisodes
         # Finds pages on the web for an editor who brings no source; Researcher reads the pages it picks.
         researcher:
             platform: 'ai.platform.mistral'

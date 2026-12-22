@@ -6,6 +6,7 @@ What changes for the people who use Podcast Studio, in the format of [Keep a Cha
 
 ### Added
 
+- "Interrupt the hosts": a listener stops an episode, asks a question by voice, and the hosts answer it aloud from the sources before the episode goes on. Limited to 10 answers per hour and per IP address (`ANSWERS_PER_HOUR`).
 - The studio lists the drafts, to go on with one or delete it.
 - A line of a draft can be edited by hand, its words and its emotion, in the studio or with the `edit_line` MCP tool.
 - During the review, ▶ plays a line with its host's voice. Lines already voiced are kept for 30 days and not voiced again.

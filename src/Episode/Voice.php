@@ -43,15 +43,17 @@ final readonly class Voice
     }
 
     /**
+     * @param bool $keep whether to keep the clips, for lines that will be voiced again
+     *
      * @return list<string> one MP3 file content per line
      *
      * @throws VoicelessHostException   when a host of the script has no voice for the engine in use
      * @throws UnspeakableLineException when the voice service refuses a line
      * @throws ExceptionInterface       when the voice service cannot be reached, or does not know the key or the model
      */
-    public function speak(Script $script): array
+    public function speak(Script $script, bool $keep = true): array
     {
-        return array_values($this->voice($script->lines));
+        return array_values($this->voice($script->lines, $keep));
     }
 
     /**
@@ -74,7 +76,7 @@ final readonly class Voice
      *
      * @return array<int, string> the clips, in the order of the lines
      */
-    private function voice(array $lines): array
+    private function voice(array $lines, bool $keep = true): array
     {
         $voices = [];
         foreach ($lines as $i => $line) {
@@ -110,7 +112,9 @@ final readonly class Voice
             foreach ($results as $i => $result) {
                 try {
                     $clips[$i] = $result->asBinary();
-                    $this->clips->keep($voices[$i], $batch[$i]->text, $clips[$i]);
+                    if ($keep) {
+                        $this->clips->keep($voices[$i], $batch[$i]->text, $clips[$i]);
+                    }
                 } catch (AuthenticationException|ModelNotFoundException|RateLimitExceededException|ServerException|TransportExceptionInterface $e) {
                     // a key or a model the service does not know, a quota, an outage: rephrasing the line would change
                     // nothing. The lines still on their way are given up, or each would fail in turn when forgotten
