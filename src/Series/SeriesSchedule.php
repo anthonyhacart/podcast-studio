@@ -18,6 +18,9 @@ use Symfony\Contracts\Cache\CacheInterface;
 #[AsSchedule('series')]
 final class SeriesSchedule implements ScheduleProviderInterface
 {
+    /** Not "series-…", which is the lock of the series of that name. */
+    private const LOCK = 'schedule-of-series';
+
     private ?Schedule $schedule = null;
 
     public function __construct(
@@ -34,7 +37,7 @@ final class SeriesSchedule implements ScheduleProviderInterface
         }
 
         // two workers do not both prepare the draft
-        $schedule = (new Schedule())->stateful($this->cache)->processOnlyLastMissedRun(true)->lock($this->locks->createLock('series-schedule'));
+        $schedule = (new Schedule())->stateful($this->cache)->processOnlyLastMissedRun(true)->lock($this->locks->createLock(self::LOCK));
         foreach ($this->series->all as $series) {
             $schedule->add(RecurringMessage::cron($series->schedule, new DraftSeries($series->name), $series->timezone));
         }

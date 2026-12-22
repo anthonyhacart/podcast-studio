@@ -29,6 +29,9 @@ final readonly class SeriesDesk
     /** The news of a feed one episode is made of, the newest ones. */
     private const MAX_NEWS = 5;
 
+    /** Longer than any draft takes: after that, the one who had the lock is gone. */
+    private const LOCK_SECONDS = 600;
+
     public function __construct(
         private FeedReader $feeds,
         private SourceReader $reader,
@@ -57,7 +60,7 @@ final readonly class SeriesDesk
             throw new InvalidArgumentException(\sprintf('The series "%s" searches the web for its sources: set TAVILY_API_KEY, or give it a feed.', $series->name));
         }
 
-        $lock = $this->locks->createLock("series-{$series->name}", ttl: 600);
+        $lock = $this->locks->createLock("series-{$series->name}", ttl: self::LOCK_SECONDS);
         if (!$lock->acquire()) {
             throw new BusySeriesException($series);
         }

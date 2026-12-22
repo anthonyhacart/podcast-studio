@@ -23,6 +23,18 @@ final readonly class FeedReader
     private const TYPES = '~^(text/|application/([a-z]+\+)?xml)~i';
     private const NOT_A_FEED = 'it is not an RSS or Atom feed';
 
+    /** The root elements of RSS 2.0, Atom and RSS 1.0. */
+    private const ROOTS = ['rss', 'feed', 'RDF'];
+
+    /** Where an entry has its text: RSS, then Atom. */
+    private const SUMMARIES = ['description', 'summary', 'content'];
+
+    /** Where an entry has its date: RSS 2.0, Atom (twice), then RSS 1.0. */
+    private const DATES = ['pubDate', 'published', 'updated', 'date'];
+
+    /** Media RSS: its titles and descriptions are those of the pictures, not of the entry. */
+    private const MEDIA_NAMESPACE = 'http://search.yahoo.com/mrss/';
+
     public function __construct(
         private Downloader $downloader,
     ) {
@@ -51,7 +63,7 @@ final readonly class FeedReader
             libxml_use_internal_errors($errors);
         }
         // no feed needs a doctype, and entities can make a small file a huge one
-        if (null !== $feed->doctype || !\in_array($feed->documentElement?->localName, ['rss', 'feed', 'RDF'], true)) {
+        if (null !== $feed->doctype || !\in_array($feed->documentElement?->localName, self::ROOTS, true)) {
             throw new UnreadableSourceException($url, self::NOT_A_FEED);
         }
 
@@ -62,8 +74,7 @@ final readonly class FeedReader
                 $items[] = new FeedItem(
                     $this->text($entry, 'title') ?: $link,
                     $link,
-                    // RSS, then Atom
-                    $this->text($entry, 'description', 'summary', 'content'),
+                    $this->text($entry, ...self::SUMMARIES),
                     $this->date($entry),
                 );
             }
@@ -77,7 +88,7 @@ final readonly class FeedReader
     }
 
     /**
-     * RSS has the link as text, Atom as an attribute, with others for the comments, the enclosure….
+     * RSS has the link as text, Atom as an attribute, with others for the comments, the enclosure.
      */
     private function link(Element $entry): string
     {
@@ -113,7 +124,7 @@ final readonly class FeedReader
 
     private function date(Element $entry): ?DateTimeImmutable
     {
-        foreach (['pubDate', 'published', 'updated', 'date'] as $name) {
+        foreach (self::DATES as $name) {
             foreach ($this->children($entry, $name) as $element) {
                 $date = trim((string) $element->textContent);
                 try {
@@ -134,7 +145,7 @@ final readonly class FeedReader
     {
         $children = [];
         foreach ($entry->childNodes as $child) {
-            if ($child instanceof Element && $child->localName === $name && 'http://search.yahoo.com/mrss/' !== $child->namespaceURI) {
+            if ($child instanceof Element && $child->localName === $name && self::MEDIA_NAMESPACE !== $child->namespaceURI) {
                 $children[] = $child;
             }
         }
