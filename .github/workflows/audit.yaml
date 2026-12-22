@@ -1,0 +1,37 @@
+name: Audit
+
+# apart from the CI: a vulnerability published this morning must not block a pull request that has nothing to do with it
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+  push:
+    paths: [composer.lock, importmap.php, .github/workflows/audit.yaml]
+  pull_request:
+    paths: [composer.lock, importmap.php, .github/workflows/audit.yaml]
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, pdo_pgsql, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: PHP packages
+        run: composer audit --locked
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: JavaScript packages
+        run: php bin/console importmap:audit
