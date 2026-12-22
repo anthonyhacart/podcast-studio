@@ -30,3 +30,27 @@ jobs:
 
       - name: Tests (replay mode, no API key)
         run: vendor/bin/phpunit --exclude-group e2e
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PANTHER_NO_SANDBOX: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, pdo_pgsql, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Use the ChromeDriver of the runner
+        run: echo "$CHROMEWEBDRIVER" >> "$GITHUB_PATH"
+
+      - name: Browser tests (no API key)
+        run: vendor/bin/phpunit --group e2e

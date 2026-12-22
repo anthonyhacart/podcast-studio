@@ -11,7 +11,7 @@ Set the project up with the [README](README.md#install). No API key is needed to
 ## Pull requests
 
 - One subject per pull request, on a branch from `main`.
-- `make qa` passes: coding standards (`make cs-fix` fixes them), PHPStan at its maximum level, and the tests. CI runs the same checks.
+- `make qa` passes: coding standards (`make cs-fix` fixes them), PHPStan at its maximum level, and the tests. CI runs the same checks, and the browser tests of `make e2e`.
 - New behaviour comes with tests, the errors included. No test calls a real API: use Symfony's `MockHttpClient`, or a cassette.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`.
 - What a user can notice is added to the README and to the [changelog](CHANGELOG.md), under "Unreleased".

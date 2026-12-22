@@ -110,7 +110,7 @@ No MCP client? Open http://127.0.0.1:8000/studio (port 8002 with Docker only): y
 
 1. **Give a topic**, a length, a tone, choose the two hosts, and tick the listener questions to answer.
 2. **Choose where the facts come from.** With a `TAVILY_API_KEY`, "Let the hosts search the web for their sources" is ticked: the hosts find up to five pages themselves. Untick it to give your own links, one per line. Either way you can add notes of your own.
-3. **Review the script**, each line next to the sources it cites, and ask for changes until it is right.
+3. **Review the script**, each line next to the sources it cites, press ▶ to hear one, and ask for changes until it is right. A line you heard is kept for 30 days: publishing does not voice it, nor pay for it, again.
 4. **Record and publish**: the episode lands on the home page and in the feed.
 
 A script you leave for later waits under "Drafts" on the same page, whether it was written there or by an MCP client: open it to go on, or delete it.
