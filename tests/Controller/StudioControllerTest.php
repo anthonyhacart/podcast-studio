@@ -11,10 +11,12 @@ use App\Episode\PublicWebClient;
 use App\Episode\Published;
 use App\Episode\Researcher;
 use App\Episode\SourceReader;
+use App\Episode\Voice;
 use App\Mailbox\Mailbox;
 use App\Tests\Episode\Fixtures;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
 use Symfony\AI\Agent\Toolbox\Source\Source as Found;
@@ -280,11 +282,76 @@ final class StudioControllerTest extends WebTestCase
         self::assertSelectorCount(1, '.drafts li');
     }
 
+    public function testTheEditorHearsALineBeforePublishing(): void
+    {
+        $this->draft();
+        $clip = (string) file_get_contents(Fixtures::PAUSE);
+        $this->voices(new MockResponse((string) json_encode(['audio_data' => base64_encode($clip)])));
+
+        $this->listen('#listen-2');
+
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'audio/mpeg');
+        self::assertSame($clip, $this->client->getResponse()->getContent());
+    }
+
+    #[TestWith([422, 422, 'The voice service refused this line'])]
+    #[TestWith([503, 502, 'The hosts are not available right now.'])]
+    public function testTellsWhyALineCannotBeHeard(int $answer, int $status, string $error): void
+    {
+        $this->draft();
+        $this->voices(new MockResponse('{"message": "no"}', ['http_code' => $answer]));
+
+        $this->listen('#listen-1');
+
+        self::assertResponseStatusCodeSame($status);
+        self::assertStringContainsString($error, (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testVoicesNothingForARequestComingFromAnotherSite(): void
+    {
+        $this->draft();
+        $this->voices();
+
+        $this->listen('#listen-1', ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    #[TestWith(['/studio/20261104-100000-abcd/lines/11/listen', 'The script has no line 11.'])]
+    #[TestWith(['/studio/20261104-100000-ffff/lines/1/listen', 'has no script.json'])]
+    public function testALineThatDoesNotExistIsNotFound(string $url, string $error): void
+    {
+        $this->draft();
+        $this->voices();
+
+        $this->listen('#listen-1', url: $url);
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertStringContainsString($error, (string) $this->client->getResponse()->getContent());
+    }
+
     public function testAnUnknownDraftIsNotFound(): void
     {
         $this->client->request('GET', '/studio/20261104-100000-ffff');
 
         self::assertResponseStatusCodeSame(404);
+    }
+
+    private function voices(MockResponse ...$answers): void
+    {
+        self::getContainer()->set(Voice::class, Fixtures::voice('voxtral', new MockHttpClient($answers)));
+    }
+
+    /**
+     * Presses the button of a line, which sends the form to its own action.
+     *
+     * @param array<string, string> $server
+     */
+    private function listen(string $button, array $server = [], ?string $url = null): void
+    {
+        $form = $this->client->request('GET', '/studio/'.self::ID)->filter($button)->form();
+        $this->client->request('POST', $url ?? $form->getUri(), $form->getPhpValues(), server: $server);
     }
 
     private function serve(MockResponse ...$pages): void

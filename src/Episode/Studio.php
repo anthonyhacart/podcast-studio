@@ -77,6 +77,27 @@ final readonly class Studio
     }
 
     /**
+     * Voices one line of a draft, for the editor to hear it before publishing.
+     *
+     * @param int $number the number of the line in the script, from 1
+     *
+     * @return string an MP3 file content
+     *
+     * @throws InvalidArgumentException                        when there is no such draft or line
+     * @throws AlreadyPublishedException
+     * @throws UnspeakableLineException|VoicelessHostException when the line cannot be voiced
+     * @throws PlatformException                               when the voices cannot be reached
+     */
+    public function listen(string $id, int $number): string
+    {
+        if ($this->episodes->isPublished($id)) {
+            throw new AlreadyPublishedException($id);
+        }
+
+        return $this->voice->speakLine($this->episodes->script($id), $number);
+    }
+
+    /**
      * When the voice service refuses a line (its moderation flags lines on any topic,
      * sometimes wrongly), the writer rephrases that line and the episode is voiced again, once.
      *

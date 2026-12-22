@@ -2,6 +2,14 @@
 
 {% block title %}{{ script.title }} · {{ show.title }}{% endblock %}
 
+{% block stylesheets %}
+    <style>
+        .listen::before { content: '▶' / ''; display: inline-block; width: 1.25em; }
+        .listen[aria-pressed=true]::before { content: '■' / ''; }
+        .listen[aria-busy]::before { content: '…' / ''; }
+    </style>
+{% endblock %}
+
 {% block body %}
     <main class="container py-5" style="max-width: 48rem">
         <p><a href="{{ path('app_home') }}">← {{ show.title }}</a></p>
@@ -12,17 +20,20 @@
             <p class="summary lead">{{ script.summary }}</p>
         {% endif %}
 
-        <twig:Card class="mb-4 shadow-sm">
+        <twig:Card class="mb-4 shadow-sm" data-controller="listen">
+            {{ form_start(listen, {attr: {id: 'listen', 'data-listen-target': 'form', 'data-action': 'listen#play'}}) }}{{ form_end(listen) }}
             <twig:Card:Body class="script">
                 {% for line in script.lines %}
                     {% if line.chapter %}
                         <h2 class="h5 {{ loop.first ? '' : 'mt-4' }}">{{ line.chapter }}</h2>
                     {% endif %}
                     <p class="{{ loop.last ? 'mb-0' : '' }}">
+                        <button type="submit" id="listen-{{ loop.index }}" form="listen" formaction="{{ path('app_studio_listen', {id: id, number: loop.index}) }}" class="listen btn btn-link btn-sm p-0 me-1 text-decoration-none" data-listen-target="button" aria-label="Listen to line {{ loop.index }}" aria-describedby="listen-status-{{ loop.index }}"></button>
                         <strong>{{ show.hosts[line.host].name ?? line.host }}</strong>
                         <span class="text-body-secondary small">({{ line.emotion }})</span>
                         {{ line.text }}
                         {% for number in line.sources %}<sup><a href="#source-{{ number }}">[{{ number }}]</a></sup>{% endfor %}
+                        <span id="listen-status-{{ loop.index }}" class="d-block small text-body-secondary" data-listen-target="status" role="status"></span>
                     </p>
                 {% endfor %}
             </twig:Card:Body>

@@ -21,6 +21,7 @@ use App\Episode\UnreadableSourceException;
 use App\Episode\UnspeakableLineException;
 use App\Episode\VoicelessHostException;
 use App\Form\DiscardType;
+use App\Form\ListenType;
 use App\Form\NewEpisodeType;
 use App\Form\PublishType;
 use App\Form\RevisionType;
@@ -33,9 +34,11 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 
 /**
  * The control room in the browser, for an editor without an MCP client: the same
@@ -103,7 +106,7 @@ final class StudioController extends AbstractController
             }
         }
 
-        return $this->render('studio/review.html.twig', ['show' => $this->show, 'brief' => $brief, 'script' => $script, 'form' => $form, 'publish' => $this->publishForm($id)]);
+        return $this->render('studio/review.html.twig', ['id' => $id, 'show' => $this->show, 'brief' => $brief, 'script' => $script, 'form' => $form, 'publish' => $this->publishForm($id), 'listen' => $this->createForm(ListenType::class)]);
     }
 
     #[Route('/{id}/publish', name: 'publish', requirements: ['id' => EpisodeRepository::ID], methods: ['POST'])]
@@ -133,6 +136,32 @@ final class StudioController extends AbstractController
         $this->addFlash('success', \sprintf('"%s" is published.', $episode->title).(null === $episode->rephrased ? '' : " {$episode->rephrased}."));
 
         return $this->redirectToRoute('app_home', status: Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * A POST, though it only answers audio: a line heard for the first time spends the voices.
+     */
+    #[Route('/{id}/lines/{number}/listen', name: 'listen', requirements: ['id' => EpisodeRepository::ID, 'number' => Requirement::POSITIVE_INT], methods: ['POST'])]
+    public function listen(string $id, int $number, Request $request): Response
+    {
+        $form = $this->createForm(ListenType::class)->handleRequest($request);
+        if (!$form->isSubmitted() || !$form->isValid()) {
+            return new JsonResponse(['error' => 'The line was not voiced: reload the page and try again.'], Response::HTTP_FORBIDDEN);
+        }
+
+        try {
+            return new Response($this->studio->listen($id, $number), headers: ['Content-Type' => 'audio/mpeg']);
+        } catch (InvalidArgumentException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_NOT_FOUND);
+        } catch (AlreadyPublishedException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_CONFLICT);
+        } catch (UnspeakableLineException) {
+            return new JsonResponse(['error' => 'The voice service refused this line, most likely its moderation. Ask for another wording below.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        } catch (VoicelessHostException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        } catch (PlatformException) {
+            return new JsonResponse(['error' => self::UNAVAILABLE], Response::HTTP_BAD_GATEWAY);
+        }
     }
 
     #[Route('/{id}/discard', name: 'discard', requirements: ['id' => EpisodeRepository::ID], methods: ['POST'])]

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Episode;
 
+use App\Episode\Clips;
 use App\Episode\Line;
-use App\Episode\LocalVoiceCatalog;
 use App\Episode\Script;
 use App\Episode\UnspeakableLineException;
 use App\Episode\Voice;
@@ -14,12 +14,10 @@ use App\Episode\VoicelessHostException;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
-use Symfony\AI\Platform\Bridge\Mistral\Factory as Mistral;
-use Symfony\AI\Platform\Bridge\Ollama\Factory as Ollama;
-use Symfony\AI\Platform\Bridge\OpenAi\Factory as OpenAi;
 use Symfony\AI\Platform\Exception\AuthenticationException;
+use Symfony\AI\Platform\Exception\ExceptionInterface as PlatformException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
-use Symfony\Component\DependencyInjection\ServiceLocator;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Throwable;
@@ -29,14 +27,14 @@ use Throwable;
  */
 final class VoiceTest extends TestCase
 {
-    private const ENGINES = [
-        'voxtral' => ['platform' => 'ai.platform.mistral', 'model' => 'voxtral-mini-tts-3-0', 'options' => [], 'concurrency' => 0],
-        'openai' => ['platform' => 'ai.platform.openai', 'model' => 'gpt-4o-mini-tts', 'options' => ['response_format' => 'mp3'], 'concurrency' => 0],
-        'local' => ['platform' => 'ai.platform.ollama', 'model' => 'kittentts', 'options' => ['response_format' => 'mp3'], 'concurrency' => 2],
-    ];
-
     /** @var list<array{string, mixed}> the URL and the JSON body of each request */
     private array $requests = [];
+    private ArrayAdapter $clips;
+
+    protected function setUp(): void
+    {
+        $this->clips = new ArrayAdapter();
+    }
 
     public function testVoxtralSpeaksEachLineWithTheVoiceOfItsEmotion(): void
     {
@@ -109,7 +107,88 @@ final class VoiceTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('"elevenlabs" is not a voice engine (VOICE_ENGINE: voxtral, openai, local).');
 
-        new VoiceEngine(self::ENGINES, 'elevenlabs');
+        new VoiceEngine(Fixtures::VOICE_ENGINES, 'elevenlabs');
+    }
+
+    public function testALineHeardBeforeIsNotVoicedAgain(): void
+    {
+        $clip = self::mp3();
+        $voice = $this->voice('voxtral', static fn () => new MockResponse((string) json_encode(['audio_data' => base64_encode($clip)])));
+
+        self::assertSame($clip, $voice->speakLine(self::dialogue(), 2));
+        self::assertSame([$clip, $clip], $voice->speak(self::dialogue()));
+
+        self::assertSame(['It was fine.', 'What a final!'], $this->spoken());
+    }
+
+    public function testTheSameWordsWithAnotherVoiceOrEngineAreAnotherClip(): void
+    {
+        $answer = static fn () => new MockResponse(self::mp3(), ['response_headers' => ['content-type' => 'audio/mpeg']]);
+        $voxtral = static fn () => new MockResponse((string) json_encode(['audio_data' => base64_encode(self::mp3())]));
+        $line = static fn (string $emotion) => new Script('Episode', [new Line('paul', $emotion, 'What a final!', [])]);
+
+        $this->voice('voxtral', $voxtral)->speakLine($line('neutral'), 1);
+        $this->voice('voxtral', $voxtral)->speakLine($line('excited'), 1);
+        $this->voice('openai', $answer)->speakLine($line('neutral'), 1);
+
+        self::assertCount(3, $this->requests);
+    }
+
+    public function testARefusedLineIsTheOnlyOneToVoiceAgain(): void
+    {
+        $clip = self::mp3();
+        $script = new Script('Episode', [new Line('paul', 'neutral', 'One.', []), new Line('jane', 'neutral', 'Two.', []), new Line('paul', 'neutral', 'Three.', [])]);
+        // the second request is refused
+        $voice = $this->voice('voxtral', function () use ($clip) {
+            return 2 === \count($this->requests) ? new MockResponse('{"message": "no"}', ['http_code' => 422]) : new MockResponse((string) json_encode(['audio_data' => base64_encode($clip)]));
+        });
+
+        try {
+            // the first line is not voiced again: the refused one keeps its number in the script
+            $voice->speakLine($script, 1);
+            $voice->speak($script);
+            self::fail('The second line is refused.');
+        } catch (UnspeakableLineException $e) {
+            self::assertSame(2, $e->lineNumber);
+            self::assertSame('Two.', $e->text);
+        }
+
+        self::assertCount(3, $voice->speak($script));
+        self::assertSame(['One.', 'Two.', 'Three.', 'Two.'], $this->spoken());
+    }
+
+    public function testAReplayKeepsNoClip(): void
+    {
+        $clips = new Clips($this->clips, new VoiceEngine(Fixtures::VOICE_ENGINES, 'voxtral'), 'fixtures/cassettes/worlds-2026.json');
+
+        $clips->keep('en_paul_neutral', 'Hello.', self::mp3());
+
+        self::assertNull($clips->find('en_paul_neutral', 'Hello.'));
+        self::assertSame([], $this->clips->getValues());
+    }
+
+    public function testAVoiceServerThatIsOffIsNotALineToRephrase(): void
+    {
+        $this->expectException(PlatformException::class);
+        $this->expectExceptionMessage('The voice service cannot be reached.');
+
+        $this->voice('local', static fn () => new MockResponse(info: ['error' => 'Could not connect to server']))->speak(self::dialogue());
+    }
+
+    public function testThereIsNoLineAfterTheLast(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The script has no line 3.');
+
+        $this->voice('voxtral', static fn () => new MockResponse())->speakLine(self::dialogue(), 3);
+    }
+
+    /**
+     * @return list<mixed> the text of each request
+     */
+    private function spoken(): array
+    {
+        return array_map(static fn (array $request) => \is_array($request[1]) ? $request[1]['input'] ?? null : null, $this->requests);
     }
 
     /**
@@ -123,15 +202,7 @@ final class VoiceTest extends TestCase
             return $answer();
         });
 
-        return new Voice(
-            new ServiceLocator([
-                'ai.platform.mistral' => static fn () => Mistral::createPlatform('key', $http),
-                'ai.platform.openai' => static fn () => OpenAi::createPlatform('sk-key', $http),
-                'ai.platform.ollama' => static fn () => Ollama::createPlatform('http://127.0.0.1:3900', httpClient: $http, modelCatalog: new LocalVoiceCatalog()),
-            ]),
-            new VoiceEngine(self::ENGINES, $engine),
-            Fixtures::show($engine),
-        );
+        return Fixtures::voice($engine, $http, $this->clips);
     }
 
     private static function dialogue(): Script
