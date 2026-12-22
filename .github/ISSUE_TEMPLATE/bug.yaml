@@ -1,0 +1,34 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run it?
+      options:
+        - Docker only
+        - PHP on my machine (Symfony CLI)
+    validations:
+      required: true
+  - type: dropdown
+    id: voice
+    attributes:
+      label: Voice engine
+      options:
+        - voxtral (default)
+        - openai
+        - local
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The lines of var/log/dev.log about it. Remove your API keys first.
+      render: text

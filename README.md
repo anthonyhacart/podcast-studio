@@ -161,6 +161,10 @@ make qa        # coding standards, PHPStan (max), tests, including full episodes
 make cassette  # records the cassettes again, live (needs both keys in .env.local)
 ```
 
+## Contributing
+
+Ideas, bug reports and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). What changed is in the [changelog](CHANGELOG.md).
+
 ## License
 
 MIT

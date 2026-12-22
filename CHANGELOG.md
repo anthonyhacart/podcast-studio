@@ -7,3 +7,4 @@ What changes for the people who use Podcast Studio, in the format of [Keep a Cha
 ### Added
 
 - The studio lists the drafts, to go on with one or delete it.
+- Contribution guide, security policy, issue and pull request templates.
