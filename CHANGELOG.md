@@ -17,3 +17,7 @@ What changes for the people who use Podcast Studio, in the format of [Keep a Cha
 - Two changes made to a draft at the same time no longer overwrite each other: the second one is refused.
 - A voice server that cannot be reached is told to the editor instead of ending in an error page.
 - When a line is refused, the other lines of the episode are not all voiced again.
+
+### Security
+
+- Symfony 8.1.15, Twig 3.32.1 and Symfony UX 3.9.1, which fix known vulnerabilities. Run `composer install` after pulling. The dependencies are now audited every week.
