@@ -21,7 +21,7 @@ final class RevisionType extends AbstractType
             'label' => 'What should change?',
             'empty_data' => '',
             // a textarea is not guessed from the constraints of Revision: its limit is repeated for the browser
-            'attr' => ['rows' => 2, 'maxlength' => 1000, 'placeholder' => 'Shorter intro, and more doubt about the favourites'],
+            'attr' => ['rows' => 2, 'maxlength' => Revision::MAX_CHARACTERS, 'placeholder' => 'Shorter intro, and more doubt about the favourites'],
         ]);
     }
 

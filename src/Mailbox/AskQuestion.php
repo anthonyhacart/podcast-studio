@@ -11,8 +11,10 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 final readonly class AskQuestion
 {
+    public const MAX_NAME_CHARACTERS = 40;
+
     public function __construct(
-        #[Assert\Length(max: 40)]
+        #[Assert\Length(max: self::MAX_NAME_CHARACTERS)]
         public ?string $name = null,
     ) {
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form;
 
+use App\Episode\Brief;
 use App\Episode\NewEpisode;
 use App\Episode\Researcher;
 use App\Episode\SourceReader;
@@ -49,6 +50,11 @@ final class NewEpisodeType extends AbstractType
             ]);
         }
 
+        $lengths = [];
+        foreach (range(Brief::MIN_MINUTES, Brief::MAX_MINUTES) as $minutes) {
+            $lengths[1 === $minutes ? '1 minute' : "{$minutes} minutes"] = $minutes;
+        }
+
         $builder
             ->add('links', TextareaType::class, [
                 'label' => 'Links the hosts should read',
@@ -66,7 +72,7 @@ final class NewEpisodeType extends AbstractType
             ])
             ->add('minutes', ChoiceType::class, [
                 'label' => 'Length',
-                'choices' => ['1 minute' => 1, '2 minutes' => 2, '3 minutes' => 3, '4 minutes' => 4, '5 minutes' => 5],
+                'choices' => $lengths,
             ])
             ->add('tone', null, [
                 'attr' => ['placeholder' => 'fun, for fans who missed the news'],
