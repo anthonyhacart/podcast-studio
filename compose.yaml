@@ -15,6 +15,23 @@ services:
       database:
         condition: service_healthy
 
+  # prepares the drafts of the series on schedule (app.series in config/services.yaml): "make worker"
+  worker:
+    build: .
+    profiles: [worker]
+    # it starts afresh every hour, with the code and the configuration of the moment
+    command: php bin/console messenger:consume scheduler_series --time-limit=3600 -v
+    restart: unless-stopped
+    volumes:
+      - .:/app
+    environment:
+      DATABASE_URL: "postgresql://app:app@database:5432/app?serverVersion=17&charset=utf8"
+    healthcheck:
+      disable: true
+    depends_on:
+      database:
+        condition: service_healthy
+
   database:
     image: pgvector/pgvector:pg17
     environment:

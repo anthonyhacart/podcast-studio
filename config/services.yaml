@@ -9,6 +9,21 @@
 parameters:
     app.episodes_dir: '%kernel.project_dir%/var/episodes'
     app.questions_dir: '%kernel.project_dir%/var/questions'
+    app.series_dir: '%kernel.project_dir%/var/series'
+    # Episodes the show makes again and again: the worker ("make worker") prepares a draft of each on its
+    # "schedule", a cron expression, and it waits in the studio for you to review and publish.
+    #   feed:     RSS or Atom; a draft is about what is new in it, and there is none when nothing is
+    #   search:   the hosts search the web (TAVILY_API_KEY); on by default without a feed
+    #   timezone, minutes, tone, hosts: optional
+    app.series: {}
+    #   symfony-weekly:
+    #       topic: 'What is new in Symfony'
+    #       schedule: '0 7 * * 1'
+    #       timezone: Europe/Paris
+    #       feed: https://feeds.feedburner.com/symfony/blog
+    #       minutes: 3
+    #       tone: 'for developers in a hurry'
+    #       hosts: [oliver, marie]
     # Who speaks the lines: VOICE_ENGINE picks one of these. "platform" is one of config/packages/ai.yaml,
     # "options" go to its speech API with every line, and "concurrency" is how many lines are voiced
     # at a time (0: all at once; a model on your machine has one GPU). Each host has its voices per engine below.
@@ -132,3 +147,12 @@ when@test:
     parameters:
         app.episodes_dir: '%kernel.cache_dir%/episodes'
         app.questions_dir: '%kernel.cache_dir%/questions'
+        app.series_dir: '%kernel.cache_dir%/series'
+        app.series:
+            # the brief of fixtures/briefs/worlds-2026.json, its sources in a feed
+            worlds:
+                topic: 'League of Legends Worlds 2026: the knockout stage starts'
+                schedule: '0 7 * * 1'
+                timezone: Europe/Paris
+                feed: https://example.com/feed.xml
+                tone: 'fun, for fans who missed the Swiss stage'

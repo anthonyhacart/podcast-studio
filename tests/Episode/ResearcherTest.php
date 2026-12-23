@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Episode;
 
+use App\Episode\Downloader;
 use App\Episode\Findings;
 use App\Episode\NothingFoundException;
 use App\Episode\Researcher;
@@ -75,7 +76,7 @@ final class ResearcherTest extends TestCase
 
     public function testIsOnlyAvailableWithAKeyForItsWebSearch(): void
     {
-        $reader = new SourceReader(new MockHttpClient());
+        $reader = new SourceReader(new Downloader(new MockHttpClient()));
 
         self::assertTrue(new Researcher(self::createStub(AgentInterface::class), $reader, new MockClock(), 'a-key')->isAvailable());
         self::assertFalse(new Researcher(self::createStub(AgentInterface::class), $reader, new MockClock(), '')->isAvailable());
@@ -110,6 +111,6 @@ final class ResearcherTest extends TestCase
                 : new MockResponse("<html><head><title>Page {$path}</title></head><body><p>Facts of {$path}.</p></body></html>", ['response_headers' => ['Content-Type' => 'text/html']]);
         });
 
-        return new Researcher($agent, new SourceReader($web), new MockClock('2026-11-04 10:00'), 'a-key');
+        return new Researcher($agent, new SourceReader(new Downloader($web)), new MockClock('2026-11-04 10:00'), 'a-key');
     }
 }

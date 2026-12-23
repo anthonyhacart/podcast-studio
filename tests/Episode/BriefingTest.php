@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Episode;
 
 use App\Episode\Briefing;
+use App\Episode\Downloader;
 use App\Episode\Findings;
 use App\Episode\NewEpisode;
 use App\Episode\Researcher;
@@ -75,10 +76,10 @@ final class BriefingTest extends TestCase
         $agent = self::createStub(AgentInterface::class);
         $agent->method('call')->willReturn($execution);
 
-        $reader = new SourceReader(new MockHttpClient(static fn (string $method, string $url) => new MockResponse(
+        $reader = new SourceReader(new Downloader(new MockHttpClient(static fn (string $method, string $url) => new MockResponse(
             \sprintf('<html><head><title>Page %s</title></head><body><p>Facts.</p></body></html>', parse_url($url, \PHP_URL_PATH)),
             ['response_headers' => ['Content-Type' => 'text/html']],
-        )));
+        ))));
 
         return new Briefing($reader, new Researcher($agent, $reader, new MockClock(), 'a-key'));
     }

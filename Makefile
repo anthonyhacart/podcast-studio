@@ -14,8 +14,11 @@ install: up vendor db ## Build, install dependencies and set up the database
 up: ## Start the stack
 	$(DC) up -d --build --wait
 
+worker: ## Prepare the drafts of the series on schedule, in the background
+	$(DC) --profile worker up -d --build worker
+
 down: ## Stop the stack
-	$(DC) down
+	$(DC) --profile worker down
 
 vendor: ## Install Composer dependencies
 	$(PHP) composer install --no-interaction --prefer-dist
@@ -65,4 +68,4 @@ cs: ## Check coding standards
 cs-fix: ## Fix coding standards
 	$(PHP) vendor/bin/php-cs-fixer fix
 
-.PHONY: help install up down vendor db demo cassette sh logs console qa test e2e stan audit cs cs-fix
+.PHONY: help install up worker down vendor db demo cassette sh logs console qa test e2e stan audit cs cs-fix
